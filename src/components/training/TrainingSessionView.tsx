@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import type { SnapshotFrom } from "xstate"
+import AppOverlayPortal from "../AppOverlayPortal"
 import { appMachine, type AppEvent } from "../../appMachine"
 import type { Deck } from "../../types/domain"
 import Dusk2TrainingView from "./Dusk2TrainingView"
@@ -66,5 +67,5 @@ export default function TrainingSessionView({
       onStats={onStats}
     />
   )
-  return frameTraining ? <>{frameTraining(training)}</> : training
+  return frameTraining ? <>{frameTraining(training)}</> : <AppOverlayPortal>{training}</AppOverlayPortal>
 }

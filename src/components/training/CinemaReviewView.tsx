@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+import AppOverlayPortal from "../AppOverlayPortal"
 import { CinemaOverlay } from "../cinema/review"
 import type { Deck } from "../../types/domain"
 import { videoSrcForDeck } from "../../utils/deckVideo"
@@ -25,13 +26,15 @@ export default function CinemaReviewView({
   }, [deck.id])
 
   return (
-    <CinemaOverlay
-      deck={deck}
-      videoSrc={videoSrc}
-      review
-      tapDemo={tapDemo}
-      onClose={onBack}
-      onTrain={onSwitchToTrain}
-    />
+    <AppOverlayPortal>
+      <CinemaOverlay
+        deck={deck}
+        videoSrc={videoSrc}
+        review
+        tapDemo={tapDemo}
+        onClose={onBack}
+        onTrain={onSwitchToTrain}
+      />
+    </AppOverlayPortal>
   )
 }

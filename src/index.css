@@ -265,7 +265,7 @@
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 601;
-    width: min(448px, calc(100vw - 32px));
+    width: min(448px, calc(100% - 32px));
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     padding: 10px 12px;
@@ -709,5 +709,83 @@
 
   .ca-search .ca-input {
     width: 100%;
+  }
+}
+
+.app-device-stage {
+  display: contents;
+}
+
+.app-overlay-layer {
+  display: contents;
+}
+
+@media (min-width: 768px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #root {
+    background: var(--color-bg);
+  }
+
+  .app-device-stage {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100dvh;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .app-device-screen {
+    box-sizing: border-box;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 430px;
+    height: 932px;
+    overflow: hidden;
+    background: var(--color-bg);
+    transform: translate(-50%, -50%) scale(var(--app-scale, 1));
+    transform-origin: center;
+  }
+
+  .app-scroll-region {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .app-scroll-region::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-overlay-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .app-overlay-layer > * {
+    pointer-events: auto;
+  }
+
+  .app-overlay-layer dialog[data-app-dialog][open]:not(:modal)::before {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-overlay);
+    content: "";
+    pointer-events: auto;
   }
 }

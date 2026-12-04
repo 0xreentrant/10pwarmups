@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import type { ReactNode, RefObject } from "react"
-import { createPortal } from "react-dom"
+import AppOverlayPortal from "./AppOverlayPortal"
 
 interface PopoverProps {
   open: boolean
@@ -24,23 +24,24 @@ export default function Popover({ open, onClose, titleId, popoverRef, children }
 
   if (!open) return null
 
-  return createPortal(
-    <>
-      <div
-        className="popover-backdrop"
-        data-testid="popover-backdrop"
-        aria-hidden="true"
-        onMouseDown={onClose}
-      />
-      <div
-        ref={popoverRef}
-        className="popover"
-        role="dialog"
-        aria-labelledby={titleId}
-      >
-        {children}
-      </div>
-    </>,
-    document.body
+  return (
+    <AppOverlayPortal>
+      <>
+        <div
+          className="popover-backdrop"
+          data-testid="popover-backdrop"
+          aria-hidden="true"
+          onMouseDown={onClose}
+        />
+        <div
+          ref={popoverRef}
+          className="popover"
+          role="dialog"
+          aria-labelledby={titleId}
+        >
+          {children}
+        </div>
+      </>
+    </AppOverlayPortal>
   )
 }

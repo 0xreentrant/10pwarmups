@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import AppOverlayPortal from "./AppOverlayPortal"
 import BetaProgressIntro from "./BetaProgressIntro"
 import BetaScheduleDemo from "./beta/BetaScheduleDemo"
 import AllDeckSections from "./schedule/AllDeckSections"
@@ -18,6 +19,7 @@ import {
 } from "../data/warmupSchedule"
 import type { ProgressMap } from "../types/domain"
 import * as analytics from "../utils/analytics"
+import { getAppScrollTop, scrollAppTo, subscribeToAppScroll } from "../utils/appViewport"
 import { seriesLetterForScheduleDemo } from "../utils/deckTimestamps"
 
 const SCROLL_TOP_BTN = [
@@ -80,12 +82,11 @@ export default function ScheduleHomeScreen({
 
   useEffect(() => {
     const updateScrollTopVisibility = () => {
-      setShowScrollTop(window.scrollY > 260)
+      setShowScrollTop(getAppScrollTop() > 260)
     }
 
     updateScrollTopVisibility()
-    window.addEventListener("scroll", updateScrollTopVisibility, { passive: true })
-    return () => window.removeEventListener("scroll", updateScrollTopVisibility)
+    return subscribeToAppScroll(updateScrollTopVisibility)
   }, [])
 
   useEffect(() => {
@@ -118,9 +119,15 @@ export default function ScheduleHomeScreen({
 
   return (
     <div className="pt-7 pb-12">
-      {introOpen && <BetaProgressIntro onComplete={onboarding.completeIntro} />}
+      {introOpen && (
+        <AppOverlayPortal>
+          <BetaProgressIntro onComplete={onboarding.completeIntro} />
+        </AppOverlayPortal>
+      )}
       {showDemo && (
-        <BetaScheduleDemo mode="series" onComplete={onboarding.completeDemo} />
+        <AppOverlayPortal>
+          <BetaScheduleDemo mode="series" onComplete={onboarding.completeDemo} />
+        </AppOverlayPortal>
       )}
 
       <div className={dimmed ? "pointer-events-none opacity-35 saturate-[0.6]" : undefined}>
@@ -235,24 +242,26 @@ export default function ScheduleHomeScreen({
       <div className="flex gap-2 mt-3 flex-wrap">
         <button className="btn" onClick={onStats}>Stats</button>
       </div>
-      <button
-        type="button"
-        aria-label="Scroll to top"
-        aria-hidden={!showScrollTop}
-        tabIndex={showScrollTop ? 0 : -1}
-        onClick={() => window.scrollTo({ top: 0 })}
-        className={[
-          SCROLL_TOP_BTN,
-          showScrollTop
-            ? "opacity-100 scale-100 pointer-events-auto"
-            : "opacity-0 scale-90 pointer-events-none",
-        ].join(" ")}
-      >
-        <span
-          aria-hidden
-          className="block w-2.5 h-2.5 border-t-2 border-l-2 border-text translate-y-0.5 rotate-45"
-        />
-      </button>
+      <AppOverlayPortal>
+        <button
+          type="button"
+          aria-label="Scroll to top"
+          aria-hidden={!showScrollTop}
+          tabIndex={showScrollTop ? 0 : -1}
+          onClick={() => scrollAppTo(0)}
+          className={[
+            SCROLL_TOP_BTN,
+            showScrollTop
+              ? "opacity-100 scale-100 pointer-events-auto"
+              : "opacity-0 scale-90 pointer-events-none",
+          ].join(" ")}
+        >
+          <span
+            aria-hidden
+            className="block w-2.5 h-2.5 border-t-2 border-l-2 border-text translate-y-0.5 rotate-45"
+          />
+        </button>
+      </AppOverlayPortal>
       </div>
     </div>
   )

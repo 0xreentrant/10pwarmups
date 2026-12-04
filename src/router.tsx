@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import {
   Outlet,
   createRootRoute,
@@ -9,6 +9,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router"
 import { useSelector } from "@xstate/react"
+import AppOverlayPortal, { AppOverlayLayerProvider } from "./components/AppOverlayPortal"
 import ScheduleHomeScreen from "./components/ScheduleHomeScreen"
 import BetaTestScreen from "./components/BetaTestScreen"
 import ProgressScreen from "./components/ProgressScreen"
@@ -26,6 +27,7 @@ import type { SeriesId } from "./data/warmupSchedule"
 import { useWhatsNew } from "./hooks/useWhatsNew"
 import { consumePopNavigation, trackRouterHistoryActions } from "./navigationHistory"
 import { nextDeckId } from "./utils/deckUtils"
+import { getAppScrollTop, portraitViewportScale, scrollAppTo } from "./utils/appViewport"
 import {
   clearMenuReturn,
   consumeAllScrollY,
@@ -328,15 +330,51 @@ declare module "@tanstack/react-router" {
 
 function RootLayout() {
   useSyncExternalStore(subscribeCatalog, getCatalogRevision)
+  const [overlayLayer] = useState(() => {
+    const layer = document.createElement("div")
+    layer.className = "app-overlay-layer"
+    return layer
+  })
+  const screenRef = useRef<HTMLDivElement>(null)
   const routerInstance = useRouter()
   const pathname = useRouterState({ select: s => s.location.pathname })
+  const hash = useRouterState({ select: s => s.location.hash })
   const onBetaTest = pathname.startsWith("/beta-test")
   const onAdmin = pathname.startsWith("/admin")
   const { open: whatsNewOpen, dismiss: dismissWhatsNew } = useWhatsNew()
 
+  useLayoutEffect(() => {
+    const screen = screenRef.current
+    if (!screen) return
+    screen.appendChild(overlayLayer)
+    return () => overlayLayer.remove()
+  }, [overlayLayer])
+
+  useLayoutEffect(() => {
+    const updateScale = () => {
+      const screen = screenRef.current
+      if (screen) {
+        screen.style.setProperty(
+          "--app-scale",
+          String(portraitViewportScale(window.innerWidth, window.innerHeight)),
+        )
+      }
+    }
+
+    updateScale()
+    window.addEventListener("resize", updateScale, { passive: true })
+    return () => window.removeEventListener("resize", updateScale)
+  }, [])
+
   useEffect(() => {
     return trackRouterHistoryActions(routerInstance.history)
   }, [routerInstance])
+
+  useEffect(() => {
+    if (pathname === "/all" || hash) return
+    const frame = requestAnimationFrame(() => scrollAppTo(0))
+    return () => cancelAnimationFrame(frame)
+  }, [hash, pathname])
 
   useEffect(() => {
     return routerInstance.subscribe("onResolved", () => {
@@ -368,15 +406,25 @@ function RootLayout() {
   }, [routerInstance])
 
   return (
-    <div className={onAdmin ? undefined : "mx-auto max-w-[520px] px-4"}>
-      <Outlet />
-      {!onAdmin && (
-        <div className="mb-4 text-muted">
-          (c) 0xreentrant 2026 · <a href="updates.html" className="text-muted no-underline">Latest Updates</a>
+    <AppOverlayLayerProvider layer={overlayLayer}>
+      <div className="app-device-stage">
+        <div className="app-device-screen" ref={screenRef}>
+          {onAdmin ? (
+            <AppOverlayPortal>
+              <Outlet />
+            </AppOverlayPortal>
+          ) : (
+            <div className="app-scroll-region mx-auto max-w-[520px] px-4" data-app-scroll>
+              <Outlet />
+              <div className="mb-4 text-muted">
+                (c) 0xreentrant 2026 · <a href="updates.html" className="text-muted no-underline">Latest Updates</a>
+              </div>
+            </div>
+          )}
+          <WhatsNewPopover open={whatsNewOpen && !onBetaTest && !onAdmin} onDismiss={dismissWhatsNew} />
         </div>
-      )}
-      <WhatsNewPopover open={whatsNewOpen && !onBetaTest && !onAdmin} onDismiss={dismissWhatsNew} />
-    </div>
+      </div>
+    </AppOverlayLayerProvider>
   )
 }
 
@@ -389,7 +437,7 @@ function useScheduleHomeHandlers() {
     scrollToSectionId: routerInstance.state.location.hash || undefined,
     onDeckClick: (deckId: string) => {
       const fromPath = routerInstance.state.location.pathname
-      const scrollY = window.scrollY
+      const scrollY = getAppScrollTop()
       if (fromPath === "/all") rememberAllMenuReturn(scrollY)
       else clearMenuReturn()
       appActor.send({ type: "START_DECK", deckId })
@@ -397,7 +445,7 @@ function useScheduleHomeHandlers() {
     },
     onReviewClick: (deckId: string) => {
       const fromPath = routerInstance.state.location.pathname
-      const scrollY = window.scrollY
+      const scrollY = getAppScrollTop()
       if (fromPath === "/all") rememberAllMenuReturn(scrollY)
       else clearMenuReturn()
       appActor.send({ type: "START_REVIEW", deckId })
@@ -450,9 +498,7 @@ function AllDecksHomeRoute() {
   const handlers = useScheduleHomeHandlers()
   useEffect(() => {
     const savedY = consumeAllScrollY()
-    if (savedY != null) {
-      requestAnimationFrame(() => window.scrollTo(0, savedY))
-    }
+    requestAnimationFrame(() => scrollAppTo(savedY ?? 0))
   }, [handlers.scrollToSectionId])
 
   return (

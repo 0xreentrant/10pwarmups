@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
+import AppOverlayPortal from "./AppOverlayPortal"
 import DeckRow from "./DeckRow"
 import { DECKS, SERIES } from "../data/decks"
 import type { ProgressMap } from "../types/domain"
 import * as analytics from "../utils/analytics"
+import { getAppScrollTop, scrollAppTo, subscribeToAppScroll } from "../utils/appViewport"
 import { isLetterSeriesId, SPECIAL_FLOW_SECTION_ID } from "../utils/deckUtils"
 
 function letterSeriesList() {
@@ -48,12 +50,11 @@ export default function HomeScreen({ progress, scrollToSectionId, onDeckClick, o
 
   useEffect(() => {
     const updateScrollTopVisibility = () => {
-      setShowScrollTop(window.scrollY > 260)
+      setShowScrollTop(getAppScrollTop() > 260)
     }
 
     updateScrollTopVisibility()
-    window.addEventListener("scroll", updateScrollTopVisibility, { passive: true })
-    return () => window.removeEventListener("scroll", updateScrollTopVisibility)
+    return subscribeToAppScroll(updateScrollTopVisibility)
   }, [])
 
   const letters = letterSeriesList()
@@ -110,24 +111,26 @@ export default function HomeScreen({ progress, scrollToSectionId, onDeckClick, o
       <div className="flex gap-2 mt-3 flex-wrap">
         <button className="btn" onClick={onStats}>Stats</button>
       </div>
-      <button
-        type="button"
-        aria-label="Scroll to top"
-        aria-hidden={!showScrollTop}
-        tabIndex={showScrollTop ? 0 : -1}
-        onClick={() => window.scrollTo({ top: 0 })}
-        className={[
-          SCROLL_TOP_BTN,
-          showScrollTop
-            ? "opacity-100 scale-100 pointer-events-auto"
-            : "opacity-0 scale-90 pointer-events-none",
-        ].join(" ")}
-      >
-        <span
-          aria-hidden
-          className="block w-2.5 h-2.5 border-t-2 border-l-2 border-text translate-y-0.5 rotate-45"
-        />
-      </button>
+      <AppOverlayPortal>
+        <button
+          type="button"
+          aria-label="Scroll to top"
+          aria-hidden={!showScrollTop}
+          tabIndex={showScrollTop ? 0 : -1}
+          onClick={() => scrollAppTo(0)}
+          className={[
+            SCROLL_TOP_BTN,
+            showScrollTop
+              ? "opacity-100 scale-100 pointer-events-auto"
+              : "opacity-0 scale-90 pointer-events-none",
+          ].join(" ")}
+        >
+          <span
+            aria-hidden
+            className="block w-2.5 h-2.5 border-t-2 border-l-2 border-text translate-y-0.5 rotate-45"
+          />
+        </button>
+      </AppOverlayPortal>
     </div>
   )
 }

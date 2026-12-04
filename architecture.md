@@ -145,7 +145,7 @@ sequenceDiagram
 | Progress | `ProgressScreen` |
 | Confirms | `Popover` family (`ReviewConfirmPopover`, reset, WhatsNew, …) |
 
-Cinema overlays are full-bleed (`position: fixed; inset: 0`) and escape the 520px shell. App chrome stays in `RootLayout`.
+Cinema overlays are full-bleed (`position: fixed; inset: 0`) within the app viewport. On mobile they use the browser viewport; at desktop widths the app is contained in a centered 430×932 portrait surface, uniformly scaled to fit the window, with scrolling inside that surface.
 
 ## Persistence boundary
 
@@ -218,6 +218,7 @@ Local: Vite stays on `http://localhost:5174` (`strictPort`, including preview an
 | 2026-10-31 | Prod API deploys use SSH user `deploy`. The process still runs as `tenp`. |
 | 2026-11-22 | Preschool Flow is a Named Flow (`preschool-flow` / PF) with a deck video. |
 | 2026-11-25 | Catalog uses in-process `schema_migrations`. Special Flows is section `special-flow`; slug warmups attach on migrate (seed unchanged). |
+| 2026-12-04 | Desktop routes render in a centered 430×932 portrait viewport, uniformly scaled to fit the window; mobile keeps its natural viewport. |
 
 ## Authoritative files
 

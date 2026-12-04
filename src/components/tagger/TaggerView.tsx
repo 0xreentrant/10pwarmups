@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { useMachine } from "@xstate/react"
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import AppOverlayPortal from "../AppOverlayPortal"
 import { appMachine } from "../../appMachine"
 import { DECKS } from "../../data/decks"
 import { warmupNoteForDeck } from "../../data/warmupNotes"
@@ -701,11 +702,18 @@ function TaggerEditor({ warmup, mode, onWarmupChange, onModeChange, onSignedOut 
     onWarmupChange(nextId)
   }
 
+  function openMoveNameDialog() {
+    const dialog = moveNameDialogRef.current
+    if (!dialog) return
+    if (window.matchMedia?.("(min-width: 768px)").matches) dialog.show()
+    else dialog.showModal()
+  }
+
   function openMoveNameEditor(index: number) {
     setEditingMoveIndex(index)
     setMoveNameDraft(moveNames[index] ?? deck?.moves[index]?.text ?? `Move ${index + 1}`)
     setMovePlayersDraft(normalizePlayers(movePlayers[index] ?? deck?.moves[index]?.players ?? ["A"]))
-    moveNameDialogRef.current?.showModal()
+    openMoveNameDialog()
   }
 
   function addMove() {
@@ -714,7 +722,7 @@ function TaggerEditor({ warmup, mode, onWarmupChange, onModeChange, onSignedOut 
     setEditingMoveIndex(newIndex)
     setMoveNameDraft(`Move ${newIndex + 1}`)
     setMovePlayersDraft(["A"])
-    moveNameDialogRef.current?.showModal()
+    openMoveNameDialog()
   }
 
   function deleteEditingMove() {
@@ -862,10 +870,13 @@ function TaggerEditor({ warmup, mode, onWarmupChange, onModeChange, onSignedOut 
         </div>
       </div>
 
-      <dialog
-        ref={moveNameDialogRef}
-        className="fixed top-1/2 left-1/2 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 border border-border bg-surface p-4 text-text backdrop:bg-black/60"
-      >
+      <AppOverlayPortal>
+        <dialog
+          ref={moveNameDialogRef}
+          data-app-dialog
+          onClose={() => setEditingMoveIndex(null)}
+          className="fixed top-1/2 left-1/2 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 border border-border bg-surface p-4 text-text backdrop:bg-black/60"
+        >
         <form
           method="dialog"
           className="flex flex-col gap-3"
@@ -933,7 +944,8 @@ function TaggerEditor({ warmup, mode, onWarmupChange, onModeChange, onSignedOut 
             </div>
           </div>
         </form>
-      </dialog>
+        </dialog>
+      </AppOverlayPortal>
 
       <div className="mb-3 flex gap-3">
         <Link to="/admin" className="text-muted text-[11px] uppercase tracking-wider">

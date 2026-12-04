@@ -25,3 +25,4 @@
 - [ ] In a fresh profile with the network off, the home screen says Catalog unavailable.
 - [ ] Load the app once online, then reload with the network off. The schedule is still there, including an A1 Train row.
 - [ ] Change a warmup title, reload the schedule, and the new title shows. Offline still shows the last saved list.
+- [ ] On desktop, resize the window tall and short. The app keeps a 430:932 portrait ratio, scales uniformly to fit, and scrolls inside the frame. At phone width it fills the viewport without scaling.
