@@ -74,6 +74,8 @@ stateDiagram-v2
 | `/series/$letter` | `ScheduleHomeScreen` (`week`) |
 | `/all` | `ScheduleHomeScreen` (`all`) |
 | `/progress` | `ProgressScreen` |
+| `/privacy` | `LegalPage` (Privacy Policy) |
+| `/terms` | `LegalPage` (Terms of Service) |
 | `/$deckId` | `ProgressScreen` (per-deck) |
 | `/$deckId/training` | `TrainingSessionView` → dusk2 train |
 | `/$deckId/review` | `CinemaReviewView` → `CinemaOverlay` |
@@ -139,6 +141,7 @@ sequenceDiagram
 | Surface | Components |
 |---------|------------|
 | Home / schedule | `ScheduleHomeScreen`, `DeckRow`, heat bars. Every week pill is a button. A rest pill returns to today's week home. |
+| Legal pages | `LegalPage` at `/privacy` and `/terms`, linked from the shared footer. |
 | Review cinema | `CinemaReviewView` → `CinemaOverlay` (+ optional `ReviewTapDemo`) |
 | Train cinema | `TrainingSessionView` → `Dusk2TrainingView` → `BleedDusk2Overlay` |
 | Complete | `Dusk2CompleteOverlay` when `session.locked` |
@@ -188,6 +191,7 @@ Local: Vite stays on `http://localhost:5174` (`strictPort`, including preview an
 
 | Date | Change |
 |------|--------|
+| 2026-12-08 | Privacy Policy and Terms of Service are available at `/privacy` and `/terms`, with links in the shared footer. |
 | 2026-10-07 | Tagger admin Google login locally. Prod droplet deploy is the next step. |
 | 2026-10-08 | Package manager is pnpm. `package-lock.json` is gone. |
 | 2026-10-08 | `/admin` catalog mock. Edits stay in the tab. Tagger header links to it. |

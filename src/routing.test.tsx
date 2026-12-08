@@ -46,6 +46,18 @@ describe("routing", () => {
     restartAppActor()
   })
 
+  it.each([
+    { path: "/privacy", title: "Privacy Policy", detail: "Google Analytics 4" },
+    { path: "/terms", title: "Terms of Service", detail: "carry a risk of injury" },
+  ])("renders the $title page and shared legal links", async ({ path, title, detail }) => {
+    await renderWithRouter(path)
+
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(detail, "i"))).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy")
+    expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms")
+  })
+
   it("renders all-deck progress at /progress", async () => {
     await renderWithRouter("/progress")
     expect(screen.getByText("Progress")).toBeInTheDocument()

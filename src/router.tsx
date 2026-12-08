@@ -14,6 +14,7 @@ import ScheduleHomeScreen from "./components/ScheduleHomeScreen"
 import BetaTestScreen from "./components/BetaTestScreen"
 import ProgressScreen from "./components/ProgressScreen"
 import CatalogMockView from "./components/admin/CatalogMockView"
+import LegalPage from "./components/LegalPage"
 import TaggerView from "./components/tagger/TaggerView"
 import type { TaggerTab } from "./components/tagger/taggerTypes"
 import CinemaReviewView from "./components/training/CinemaReviewView"
@@ -97,6 +98,18 @@ const allProgressRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/progress",
   component: AllProgressRoute,
+})
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/privacy",
+  component: () => <LegalPage kind="privacy" />,
+})
+
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/terms",
+  component: () => <LegalPage kind="terms" />,
 })
 
 const betaTestRoute = createRoute({
@@ -298,6 +311,8 @@ export const routeTree = rootRoute.addChildren([
   seriesRoute,
   allDecksRoute,
   allProgressRoute,
+  privacyRoute,
+  termsRoute,
   betaTestRoute.addChildren([
     betaTestIndexRoute,
     betaTestTrainRoute,
@@ -416,8 +431,11 @@ function RootLayout() {
           ) : (
             <div className="app-scroll-region mx-auto max-w-[520px] px-4" data-app-scroll>
               <Outlet />
-              <div className="mb-4 text-muted">
-                (c) 0xreentrant 2026 · <a href="updates.html" className="text-muted no-underline">Latest Updates</a>
+              <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                <span>(c) 0xreentrant 2026</span>
+                <a href="updates.html" className="text-muted no-underline">Latest Updates</a>
+                <a href="/privacy" className="text-muted no-underline">Privacy Policy</a>
+                <a href="/terms" className="text-muted no-underline">Terms of Service</a>
               </div>
             </div>
           )}
