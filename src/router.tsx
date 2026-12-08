@@ -354,6 +354,7 @@ function RootLayout() {
   const routerInstance = useRouter()
   const pathname = useRouterState({ select: s => s.location.pathname })
   const hash = useRouterState({ select: s => s.location.hash })
+  const onTagger = pathname.startsWith("/tagger")
   const onBetaTest = pathname.startsWith("/beta-test")
   const onAdmin = pathname.startsWith("/admin")
   const { open: whatsNewOpen, dismiss: dismissWhatsNew } = useWhatsNew()
@@ -422,24 +423,39 @@ function RootLayout() {
 
   return (
     <AppOverlayLayerProvider layer={overlayLayer}>
-      <div className="app-device-stage">
+      <div
+        className={`app-device-stage${onTagger ? " app-device-stage--tagger" : ""}`}
+        data-app-surface={onTagger ? "tagger" : "main"}
+      >
         <div className="app-device-screen" ref={screenRef}>
           {onAdmin ? (
             <AppOverlayPortal>
               <Outlet />
             </AppOverlayPortal>
           ) : (
-            <div className="app-scroll-region mx-auto max-w-[520px] px-4" data-app-scroll>
+            <div
+              className={
+                onTagger
+                  ? "app-scroll-region app-scroll-region--tagger"
+                  : "app-scroll-region mx-auto max-w-[520px] px-4"
+              }
+              data-app-scroll
+            >
               <Outlet />
-              <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
-                <span>(c) 0xreentrant 2026</span>
-                <a href="updates.html" className="text-muted no-underline">Latest Updates</a>
-                <a href="/privacy" className="text-muted no-underline">Privacy Policy</a>
-                <a href="/terms" className="text-muted no-underline">Terms of Service</a>
-              </div>
+              {!onTagger && (
+                <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                  <span>(c) 0xreentrant 2026</span>
+                  <a href="updates.html" className="text-muted no-underline">Latest Updates</a>
+                  <a href="/privacy" className="text-muted no-underline">Privacy Policy</a>
+                  <a href="/terms" className="text-muted no-underline">Terms of Service</a>
+                </div>
+              )}
             </div>
           )}
-          <WhatsNewPopover open={whatsNewOpen && !onBetaTest && !onAdmin} onDismiss={dismissWhatsNew} />
+          <WhatsNewPopover
+            open={whatsNewOpen && !onBetaTest && !onAdmin && !onTagger}
+            onDismiss={dismissWhatsNew}
+          />
         </div>
       </div>
     </AppOverlayLayerProvider>

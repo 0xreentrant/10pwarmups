@@ -529,6 +529,13 @@ describe("routing", () => {
     expect(localStorage.getItem("tp_admin_token")).toBeNull()
   })
 
+  it("uses a separate app surface for tagger routes", async () => {
+    await renderWithRouter("/tagger/A1/edit")
+
+    expect(await screen.findByRole("heading", { name: "Video Tagger" })).toBeInTheDocument()
+    expect(document.querySelector(".app-device-stage")).toHaveAttribute("data-app-surface", "tagger")
+  })
+
   it("redirects /tagger to the first video warmup in edit mode", async () => {
     localStorage.setItem("tp_admin_token", "test.token")
     const { router } = await renderWithRouter("/tagger")

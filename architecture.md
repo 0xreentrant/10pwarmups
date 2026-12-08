@@ -99,7 +99,7 @@ Train/review routes guard on `appActor` state + matching deck. URL alone is not 
 | Review | `review` | no | no | `CinemaOverlay` full sequence |
 | Completed | `completed` | locked + `finalAttempt` | already written | `Dusk2CompleteOverlay` |
 | Preview | `training` + `preview` | yes | no | same train UI inside tagger (isolated machine) |
-| Tagger | `taggerMachine` (+ local preview machine) | N/A for edit | not global `tp_progress` | edit tags; train/review phone frames |
+| Tagger | `taggerMachine` (+ local preview machine) | N/A for edit | not global `tp_progress` | edit uses a full desktop viewport; train/review keep phone frames |
 | Catalog | `/admin` SQLite via the API | N/A | admin bearer | edit entry title and section; add sections and entries |
 
 Train → Review confirms via `ReviewConfirmPopover` and drops the in-flight attempt. Review → Train is immediate `START_DECK`.
@@ -150,7 +150,7 @@ sequenceDiagram
 | Progress | `ProgressScreen` |
 | Confirms | `Popover` family (`ReviewConfirmPopover`, reset, WhatsNew, …) |
 
-Cinema overlays are full-bleed (`position: fixed; inset: 0`) within the app viewport. On mobile they use the browser viewport; at desktop widths the app is contained in a centered 430×932 portrait surface, uniformly scaled to fit the window, with scrolling inside that surface.
+Cinema overlays are full-bleed (`position: fixed; inset: 0`) within the app viewport. On mobile they use the browser viewport; at desktop widths routes use a centered 430×932 portrait surface, uniformly scaled to fit the window, with scrolling inside that surface. The tagger editor fills the desktop viewport instead; its embedded train/review previews remain phone-framed.
 
 ## Persistence boundary
 
@@ -193,6 +193,7 @@ Local: Vite stays on `http://localhost:5174` (`strictPort`, including preview an
 
 | Date | Change |
 |------|--------|
+| 2026-12-08 | Tagger edit uses a full desktop viewport; embedded train/review previews remain phone-framed. |
 | 2026-12-08 | Privacy Policy and Terms of Service are available at `/privacy` and `/terms`, linked in the shared footer with static route shells for GitHub Pages. |
 | 2026-10-07 | Tagger admin Google login locally. Prod droplet deploy is the next step. |
 | 2026-10-08 | Package manager is pnpm. `package-lock.json` is gone. |

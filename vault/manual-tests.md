@@ -26,4 +26,5 @@
 - [ ] Load the app once online, then reload with the network off. The schedule is still there, including an A1 Train row.
 - [ ] Change a warmup title, reload the schedule, and the new title shows. Offline still shows the last saved list.
 - [ ] On desktop, resize the window tall and short. The app keeps a 430:932 portrait ratio, scales uniformly to fit, and scrolls inside the frame. At phone width it fills the viewport without scaling.
+- [ ] On desktop, open `/tagger/A1/edit` and confirm the editor uses the full viewport instead of the portrait shell. Train and Review previews stay phone-framed; the tagger still fits at phone width.
 - [ ] Open `/privacy` and `/terms` directly and from the footer. Confirm the privacy page explains browser-stored progress, Google Analytics, and tagger sign-in, and the terms page includes training safety guidance.
