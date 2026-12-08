@@ -1,3 +1,4 @@
+import { copyFile, mkdir } from "node:fs/promises"
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
@@ -72,5 +73,15 @@ export default defineConfig({
         navigateFallback: "index.html",
       },
     }),
+    {
+      name: "static-legal-route-shells",
+      apply: "build",
+      async closeBundle() {
+        for (const route of ["privacy", "terms"]) {
+          await mkdir(`dist/${route}`, { recursive: true })
+          await copyFile("dist/index.html", `dist/${route}/index.html`)
+        }
+      },
+    },
   ],
 })

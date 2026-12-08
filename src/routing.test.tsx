@@ -48,7 +48,9 @@ describe("routing", () => {
 
   it.each([
     { path: "/privacy", title: "Privacy Policy", detail: "Google Analytics 4" },
+    { path: "/privacy/", title: "Privacy Policy", detail: "Google Analytics 4" },
     { path: "/terms", title: "Terms of Service", detail: "carry a risk of injury" },
+    { path: "/terms/", title: "Terms of Service", detail: "carry a risk of injury" },
   ])("renders the $title page and shared legal links", async ({ path, title, detail }) => {
     await renderWithRouter(path)
 

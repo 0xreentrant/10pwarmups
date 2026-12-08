@@ -87,6 +87,8 @@ stateDiagram-v2
 | `/admin` | `CatalogMockView` (WordPress-style catalog editor backed by SQLite) |
 | `/tagger/$warmup/$mode` | `TaggerView` (`edit` \| `train` \| `review`). No admin token reloads to Google before the view mounts, unless this tab just logged out |
 
+The GitHub Pages build copies the app shell to `dist/privacy/index.html` and `dist/terms/index.html` so direct legal-page URLs resolve on the static host.
+
 Train/review routes guard on `appActor` state + matching deck. URL alone is not enough.
 
 ## Modes
@@ -191,7 +193,7 @@ Local: Vite stays on `http://localhost:5174` (`strictPort`, including preview an
 
 | Date | Change |
 |------|--------|
-| 2026-12-08 | Privacy Policy and Terms of Service are available at `/privacy` and `/terms`, with links in the shared footer. |
+| 2026-12-08 | Privacy Policy and Terms of Service are available at `/privacy` and `/terms`, linked in the shared footer with static route shells for GitHub Pages. |
 | 2026-10-07 | Tagger admin Google login locally. Prod droplet deploy is the next step. |
 | 2026-10-08 | Package manager is pnpm. `package-lock.json` is gone. |
 | 2026-10-08 | `/admin` catalog mock. Edits stay in the tab. Tagger header links to it. |
