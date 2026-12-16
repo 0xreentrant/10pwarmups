@@ -568,7 +568,7 @@ function deckSessionHandlers(
     },
     onSwitchToReview: () => {
       appActor.send({ type: "START_REVIEW", deckId })
-      routerInstance.navigate({ to: "/$deckId/review", params: { deckId } })
+      routerInstance.navigate({ to: "/$deckId/review", params: { deckId }, replace: true })
     },
     onRestart: () => {
       appActor.send({ type: "START_DECK", deckId })
@@ -608,7 +608,7 @@ function betaSessionHandlers(
     },
     onSwitchToReview: () => {
       appActor.send({ type: "START_REVIEW", deckId: warmup })
-      routerInstance.navigate({ to: "/beta-test/$warmup/review", params: { warmup } })
+      routerInstance.navigate({ to: "/beta-test/$warmup/review", params: { warmup }, replace: true })
     },
     onRestart: () => {
       appActor.send({ type: "START_DECK", deckId: warmup })
@@ -674,7 +674,7 @@ function ReviewRoute() {
       }}
       onSwitchToTrain={() => {
         appActor.send({ type: "START_DECK", deckId })
-        routerInstance.navigate({ to: "/$deckId/training", params: { deckId } })
+        routerInstance.navigate({ to: "/$deckId/training", params: { deckId }, replace: true })
       }}
     />
   )
@@ -745,7 +745,7 @@ function BetaTestReviewRoute() {
       }}
       onSwitchToTrain={() => {
         appActor.send({ type: "START_DECK", deckId: warmup })
-        routerInstance.navigate({ to: "/beta-test/$warmup/train", params: { warmup } })
+        routerInstance.navigate({ to: "/beta-test/$warmup/train", params: { warmup }, replace: true })
       }}
     />
   )

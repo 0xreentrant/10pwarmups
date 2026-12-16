@@ -34,6 +34,19 @@ function watchForText(text: string) {
   }
 }
 
+/** Beta Review hides its Train button until the tap demo is through. */
+async function skipReviewDemo() {
+  await waitFor(() => {
+    expect(document.querySelector(".ct-overlay")).toBeInTheDocument()
+  })
+  const ok = document.querySelector(".ct-tap-demo-ok")
+  if (!ok) return
+  fireEvent.click(ok)
+  while (document.querySelector(".ct-tap-demo")) {
+    fireEvent.click(document.querySelector(".ct-tap-demo")!)
+  }
+}
+
 describe("routing", () => {
   beforeEach(() => {
     localStorage.clear()
@@ -322,6 +335,54 @@ describe("routing", () => {
     })
   })
 
+  it.each([
+    { from: HOME_SERIES_A, first: "Review", switches: ["Train"] },
+    { from: HOME_SERIES_A, first: "Train", switches: ["Review"] },
+    { from: HOME_SERIES_A, first: "Review", switches: ["Train", "Review"] },
+    { from: HOME_ALL, first: "Train", switches: ["Review", "Train"] },
+    { from: "/beta-test/B3", first: "Review", switches: ["Train"] },
+    { from: "/beta-test/B3", first: "Train", switches: ["Review"] },
+  ])("browser back after $first and switches to $switches returns to $from", async ({ from, first, switches }) => {
+    const { router, history } = await renderWithRouter("/progress")
+    await act(async () => {
+      await router.navigate({ to: from })
+    })
+    await dismissBetaProgressIntro()
+    fireEvent.click((await screen.findAllByText(first))[0])
+    if (first === "Train") await waitForCinematicOptions()
+
+    for (const mode of switches) {
+      if (mode === "Train") {
+        await skipReviewDemo()
+        fireEvent.click(await screen.findByRole("button", { name: "Train" }))
+        await waitForCinematicOptions()
+      } else {
+        fireEvent.click(await screen.findByRole("button", { name: "Review" }, { timeout: 15000 }))
+        fireEvent.click(screen.getByText("Go to review"))
+        await waitFor(() => {
+          expect(document.querySelector(".ct-overlay")).toBeInTheDocument()
+        })
+      }
+    }
+
+    await act(async () => {
+      history.back()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(from)
+      expect(document.querySelector(".ct-overlay, .bl-overlay")).not.toBeInTheDocument()
+      expect(screen.getAllByText("Train").length).toBeGreaterThan(0)
+    })
+
+    // A stale step that redirects to the same menu only shows on the next Back.
+    await act(async () => {
+      history.back()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/progress")
+    })
+  }, 60000)
+
   it.each(["/A1/review", "/beta-test/B3/review"])("opens %s directly without writing progress", async path => {
     const savedProgress = localStorage.getItem("tp_progress")
     const { router } = await renderWithRouter(path)
@@ -361,7 +422,7 @@ describe("routing", () => {
     expect(document.querySelector(".bl-overlay")).not.toBeInTheDocument()
   })
 
-  it("keeps completed results when going back to review and forward again", async () => {
+  it("keeps completed results when going back from a train started in review and forward again", async () => {
     const { router, history } = await renderWithRouter(HOME_SERIES_A)
     await dismissScheduleOnboarding()
     fireEvent.click((await screen.findAllByText("Review"))[0])
@@ -376,8 +437,8 @@ describe("routing", () => {
       history.back()
     })
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/A1/review")
-      expect(document.querySelector(".ct-overlay")).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe("/series/A")
+      expect(document.querySelector(".ct-overlay")).not.toBeInTheDocument()
     })
 
     await act(async () => {

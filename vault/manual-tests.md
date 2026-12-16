@@ -10,6 +10,7 @@
 - [ ] Open G3 review. The clip is the 10pwarmups post (about 44s), and the Instagram link is `https://www.instagram.com/p/DYdXgXKTu0K/`.
 - [ ] Open A1 review and a train round. A still of the frame shows with a spinner, then the video replaces it and the spinner is gone.
 - [ ] Open `/G3/review` and `/beta-test/G3/review` from a pasted link, then reload. Review stays open. The video plays, or shows Paused and a play button with no spinner until tapped. Pausing in Review, or the timer in Train, shows the same. A question's freeze does not. A pasted `/G3/training` link still goes to progress.
+- [ ] From a series, open a warmup's Train, switch to Review, then go Back (button and edge swipe). The series shows, not the warmup's progress or Train. The same holds after Review, then Train, and after several switches. From `/beta-test/G3`, Back returns to that page.
 - [ ] Week pills are all buttons. On a rest day, open another day, then tap a rest pill. The schedule returns to no warmup for today.
 - [ ] Open All. Attack Series, Ramey Flow, Marvin Flow, and Preschool Flow are under Special Flows. Series A is only A1-A4.
 - [ ] Open /admin Sections. Special Flows is a real row with those four warmups counted.
