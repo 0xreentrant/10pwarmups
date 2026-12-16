@@ -751,3 +751,192 @@ describe("routing", () => {
     expect(router.state.location.pathname).toBe(letter ? `/series/${letter}` : "/")
   })
 })
+
+describe("closing a warmup", () => {
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem(WHATS_NEW_STORAGE_KEY, APP_RELEASE_VERSION)
+    localStorage.setItem(SCHEDULE_ONBOARDING_STORAGE_KEY, SCHEDULE_ONBOARDING_VERSION)
+    restartAppActor()
+  })
+
+  afterEach(() => {
+    restartAppActor()
+  })
+
+  async function openMenu(menu: string) {
+    const rendered = await renderWithRouter("/progress")
+    await act(async () => {
+      await rendered.router.navigate({ to: menu })
+    })
+    return rendered
+  }
+
+  async function open(mode: string) {
+    fireEvent.click((await screen.findAllByText(mode))[0])
+    await waitForMode(mode)
+  }
+
+  async function waitForMode(mode: string) {
+    if (mode === "Train") await waitForCinematicOptions()
+    else await waitFor(() => expect(document.querySelector(".ct-overlay")).toBeInTheDocument())
+  }
+
+  async function switchTo(mode: string) {
+    fireEvent.click(screen.getByRole("button", { name: mode }))
+    if (mode === "Review") fireEvent.click(screen.getByText("Go to review"))
+    await waitForMode(mode)
+  }
+
+  async function finishA1() {
+    await answerDeckMoves(A1_MOVES)
+    await screen.findByText("Progress history", undefined, { timeout: 15000 })
+  }
+
+  async function expectClosedTo(
+    { router, history }: Awaited<ReturnType<typeof renderWithRouter>>,
+    menu: string,
+    before = "/progress",
+  ) {
+    const settle = async (path: string) => {
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(path)
+        expect(document.querySelector(".ct-overlay, .bl-overlay")).not.toBeInTheDocument()
+      })
+    }
+    await settle(menu)
+    await act(async () => {
+      history.forward()
+    })
+    await settle(menu)
+    await act(async () => {
+      history.back()
+    })
+    // Forward may have had nowhere to go, in which case that Back already left the menu.
+    if (router.state.location.pathname === menu) {
+      await act(async () => {
+        history.back()
+      })
+    }
+    await settle(before)
+  }
+
+  it.each([
+    { menu: "/series/A", steps: ["Review"] },
+    { menu: "/series/A", steps: ["Train"] },
+    { menu: "/all", steps: ["Review"] },
+    { menu: "/all", steps: ["Train"] },
+    { menu: "/series/A", steps: ["Review", "Train"] },
+    { menu: "/series/A", steps: ["Train", "Review"] },
+    { menu: "/all", steps: ["Review", "Train", "Review"] },
+  ])("✕ after $steps leaves $menu once, with nothing of the warmup behind or ahead", async ({ menu, steps }) => {
+    const app = await openMenu(menu)
+    await open(steps[0])
+    for (const mode of steps.slice(1)) await switchTo(mode)
+
+    const closing = steps[steps.length - 1] === "Train" ? "Exit training" : "Exit review"
+    fireEvent.click(screen.getByRole("button", { name: closing }))
+
+    await expectClosedTo(app, menu)
+  }, 30000)
+
+  it.each(["Train", "Review"])("Escape in %s closes the same way", async mode => {
+    const app = await openMenu("/series/A")
+    await open(mode)
+    fireEvent.keyDown(window, { key: "Escape" })
+    await expectClosedTo(app, "/series/A")
+  })
+
+  it("a second tap on ✕ doesn't go back twice", async () => {
+    const app = await openMenu("/series/A")
+    await open("Review")
+    const close = screen.getByRole("button", { name: "Exit review" })
+    act(() => {
+      close.click()
+      close.click()
+    })
+    await expectClosedTo(app, "/series/A")
+  })
+
+  it("Home after a tap-out closes the same way", async () => {
+    const app = await openMenu("/series/A")
+    await open("Train")
+    fireEvent.click(await screen.findByText("← Home", undefined, { timeout: 9000 }))
+    await expectClosedTo(app, "/series/A")
+  }, 20000)
+
+  it.each(["/series/A", "/all"])("Home on Completed from %s closes the same way", async menu => {
+    const app = await openMenu(menu)
+    await open("Train")
+    await finishA1()
+    fireEvent.click(screen.getByText("← Home"))
+    await expectClosedTo(app, menu)
+  }, 60000)
+
+  it.each(["Try again", "Next:"])("%s, then ✕, closes the same way", async action => {
+    const app = await openMenu("/series/A")
+    await open("Train")
+    await finishA1()
+    fireEvent.click(screen.getByText(new RegExp(`^${action}`)))
+    await waitForCinematicOptions()
+    fireEvent.click(screen.getByRole("button", { name: "Exit training" }))
+    await expectClosedTo(app, "/series/A")
+  }, 60000)
+
+  it("Home after Progress history and Back closes the same way", async () => {
+    const app = await openMenu("/series/A")
+    await open("Train")
+    await finishA1()
+    fireEvent.click(screen.getByText("Progress history"))
+    await screen.findByText("Summary")
+    await act(async () => {
+      app.history.back()
+    })
+    fireEvent.click(await screen.findByText("← Home"))
+    await waitFor(() => {
+      expect(app.router.state.location.pathname).toBe("/series/A")
+    })
+    await act(async () => {
+      app.history.back()
+    })
+    await waitFor(() => {
+      expect(app.router.state.location.pathname).toBe("/progress")
+    })
+  }, 60000)
+
+  it("a warmup found by search in another series closes to its own series", async () => {
+    const app = await openMenu("/series/H")
+    fireEvent.change(screen.getByRole("combobox", { name: /search by move/i }), { target: { value: "Kneeling Granby" } })
+    fireEvent.click((await screen.findAllByRole("option", { name: /kneeling granby/i }))[0])
+    await waitForMode("Review")
+    const series = `/series/${app.router.state.location.pathname[1]}`
+    expect(series).not.toBe("/series/H")
+    fireEvent.click(screen.getByRole("button", { name: "Exit review" }))
+
+    await waitFor(() => expect(app.router.state.location.pathname).toBe(series))
+    await act(async () => {
+      app.history.back()
+    })
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/series/H"))
+  })
+
+  it.each([
+    { link: "/A1/review", switches: [] },
+    { link: "/A1/review", switches: ["Train"] },
+  ])("✕ from a direct $link link ($switches) leaves nothing to go back to", async ({ link, switches }) => {
+    const { router, history } = await renderWithRouter(link)
+    await waitForMode("Review")
+    for (const mode of switches) await switchTo(mode)
+    fireEvent.click(screen.getByRole("button", { name: switches.length ? "Exit training" : "Exit review" }))
+    await waitFor(() => expect(router.state.location.pathname).toBe("/series/A"))
+
+    expect(history.canGoBack()).toBe(false)
+    await act(async () => {
+      history.back()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/series/A")
+      expect(document.querySelector(".ct-overlay, .bl-overlay")).not.toBeInTheDocument()
+    })
+  })
+})

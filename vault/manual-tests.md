@@ -11,6 +11,7 @@
 - [ ] Open A1 review and a train round. A still of the frame shows with a spinner, then the video replaces it and the spinner is gone.
 - [ ] Open `/G3/review` from a pasted link, then reload. Review stays open. The video plays, or shows Paused and a play button with no spinner until tapped. Pausing in Review, or the timer in Train, shows the same. A question's freeze does not. A pasted `/G3/training` link still goes to progress.
 - [ ] From a series, open a warmup's Train, switch to Review, then go Back (button and edge swipe). The series shows, not the warmup's progress or Train. The same holds after Review, then Train, and after several switches.
+- [ ] Open Stats, go to a series, open Review and tap ✕. The series shows, Back goes to the page before it, and Forward doesn't reopen the warmup. The same holds for Train, after switches, for Home on Completed, and from All, which keeps its scroll. From a pasted Review link, ✕ shows the series and Back leaves the site.
 - [ ] Open old beta links. `/beta-test/G3/review` opens `/G3/review` with no intro, and `/beta-test/G3` opens Series G.
 - [ ] After a deploy, run `curl -I` on `https://openthesystem.app` plus `/G3/review`, `/series/G` and `/beta-test/G3/review`. Each returns 200 with no redirect. `/nope` returns 404.
 - [ ] Week pills are all buttons. On a rest day, open another day, then tap a rest pill. The schedule returns to no warmup for today.

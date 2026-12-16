@@ -48,6 +48,30 @@ function defaultTaggerWarmup(): string {
   return listVideoDeckIds()[0] ?? ""
 }
 
+/** A warmup's history entry remembers the menu under it. Every replace inside the warmup keeps that. */
+function warmupEntryState(routerInstance: ReturnType<typeof useRouter>) {
+  return { menu: routerInstance.history.location.href }
+}
+
+/** Leaves no warmup entry in history, behind or ahead, and no second copy of the menu behind. */
+function closeWarmup(
+  routerInstance: ReturnType<typeof useRouter>,
+  home: ReturnType<typeof sessionHomePathForDeckId>,
+) {
+  const { history } = routerInstance
+  const { menu } = history.location.state
+  const menuPath = menu?.split(/[?#]/)[0]
+  if (menu && (menuPath === "/all" || menuPath === routerInstance.buildLocation(home).pathname)) {
+    // Back alone would leave the warmup ahead, so turn its entry into the menu first.
+    history.replace(menu)
+    // Browser history queues the replace, and it has to land before the back.
+    history.flush()
+    history.back()
+    return
+  }
+  routerInstance.navigate({ ...home, replace: true })
+}
+
 function trainingPathMatches(path: string, deckId: string): boolean {
   return path === `/${deckId}/training`
 }
@@ -269,6 +293,10 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
   }
+  interface HistoryState {
+    /** The menu's href, on an entry opened from a menu. */
+    menu?: string
+  }
 }
 
 function RootLayout() {
@@ -402,7 +430,11 @@ function useScheduleHomeHandlers() {
       if (fromPath === "/all") rememberAllMenuReturn(scrollY)
       else clearMenuReturn()
       appActor.send({ type: "START_DECK", deckId })
-      routerInstance.navigate({ to: "/$deckId/training", params: { deckId } })
+      routerInstance.navigate({
+        to: "/$deckId/training",
+        params: { deckId },
+        state: warmupEntryState(routerInstance),
+      })
     },
     onReviewClick: (deckId: string) => {
       const fromPath = routerInstance.state.location.pathname
@@ -410,7 +442,11 @@ function useScheduleHomeHandlers() {
       if (fromPath === "/all") rememberAllMenuReturn(scrollY)
       else clearMenuReturn()
       appActor.send({ type: "START_REVIEW", deckId })
-      routerInstance.navigate({ to: "/$deckId/review", params: { deckId } })
+      routerInstance.navigate({
+        to: "/$deckId/review",
+        params: { deckId },
+        state: warmupEntryState(routerInstance),
+      })
     },
     onStats: () => routerInstance.navigate({ to: "/progress" }),
     onSeriesSelect: (letter: string) => {
@@ -480,33 +516,33 @@ function deckSessionHandlers(
     onExit: () => {
       const target = sessionHomePathForDeckId(deckId)
       appActor.send({ type: "REQUEST_EXIT" })
-      routerInstance.navigate(target)
+      closeWarmup(routerInstance, target)
     },
     onSwitchToReview: () => {
       appActor.send({ type: "START_REVIEW", deckId })
-      routerInstance.navigate({ to: "/$deckId/review", params: { deckId }, replace: true })
+      routerInstance.navigate({ to: "/$deckId/review", params: { deckId }, replace: true, state: true })
     },
     onRestart: () => {
       appActor.send({ type: "START_DECK", deckId })
-      routerInstance.navigate({ to: "/$deckId/training", params: { deckId } })
+      routerInstance.navigate({ to: "/$deckId/training", params: { deckId }, replace: true, state: true })
     },
     onTryAgain: () => {
       appActor.send({ type: "START_DECK", deckId: deck.id })
-      routerInstance.navigate({ to: "/$deckId/training", params: { deckId: deck.id } })
+      routerInstance.navigate({ to: "/$deckId/training", params: { deckId: deck.id }, replace: true, state: true })
     },
     onNext: () => {
       const nid = nextDeckId(deck.id)
       if (nid) {
         appActor.send({ type: "START_DECK", deckId: nid })
-        routerInstance.navigate({ to: "/$deckId/training", params: { deckId: nid } })
+        routerInstance.navigate({ to: "/$deckId/training", params: { deckId: nid }, replace: true, state: true })
       } else {
         appActor.send({ type: "GO_HOME" })
-        routerInstance.navigate(sessionHomePathForDeck(deck))
+        closeWarmup(routerInstance, sessionHomePathForDeck(deck))
       }
     },
     onHome: () => {
       appActor.send({ type: "GO_HOME" })
-      routerInstance.navigate(sessionHomePathForDeck(deck))
+      closeWarmup(routerInstance, sessionHomePathForDeck(deck))
     },
     onStats: () => routerInstance.navigate({ to: "/$deckId", params: { deckId } }),
   }
@@ -522,7 +558,7 @@ function TrainingRoute() {
   useEffect(() => {
     const sub = appActor.subscribe(snapshot => {
       if (snapshot.value === "completed" && snapshot.context.currentDeckId === deckId) {
-        routerInstance.navigate({ to: "/$deckId/completed", params: { deckId }, replace: true })
+        routerInstance.navigate({ to: "/$deckId/completed", params: { deckId }, replace: true, state: true })
       }
     })
     return () => sub.unsubscribe()
@@ -552,11 +588,11 @@ function ReviewRoute() {
       onBack={() => {
         const target = sessionHomePathForDeckId(deckId)
         appActor.send({ type: "REQUEST_EXIT" })
-        routerInstance.navigate(target)
+        closeWarmup(routerInstance, target)
       }}
       onSwitchToTrain={() => {
         appActor.send({ type: "START_DECK", deckId })
-        routerInstance.navigate({ to: "/$deckId/training", params: { deckId }, replace: true })
+        routerInstance.navigate({ to: "/$deckId/training", params: { deckId }, replace: true, state: true })
       }}
     />
   )

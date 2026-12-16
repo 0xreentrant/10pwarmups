@@ -99,7 +99,7 @@ Train routes guard on `appActor` state + matching deck. URL alone is not enough.
 | Tagger | `taggerMachine` (+ local preview machine) | N/A for edit | not global `tp_progress` | edit uses a full desktop viewport; train/review keep phone frames |
 | Catalog | `/admin` SQLite via the API | N/A | admin bearer | edit entry title and section; add sections and entries |
 
-Train → Review confirms via `ReviewConfirmPopover` and drops the in-flight attempt. Review → Train is immediate `START_DECK`. Both switches replace the history entry, so Back leaves the warmup.
+Train → Review confirms via `ReviewConfirmPopover` and drops the in-flight attempt. Review → Train is immediate `START_DECK`. Both switches replace the history entry, so Back leaves the warmup. ✕, Escape, Home, Try again and Next add no entry either: a warmup has one entry at a time, which remembers the menu it came from (`closeWarmup` in `src/router.tsx`). Closing leaves that menu once.
 
 Untagged decks stay on the schedule. Review plays the clip. Train stays disabled on the row and in review until at least one move has a start time.
 
