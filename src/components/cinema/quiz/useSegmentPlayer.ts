@@ -49,6 +49,20 @@ export function useSegmentPlayer(videoEl: HTMLVideoElement | null) {
 
   useEffect(() => cancel, [cancel])
 
+  // The browser can pause a reveal too. A pause with no active reveal is the quiz's own freeze.
+  useEffect(() => {
+    if (!videoEl) return
+    const sync = () => {
+      if (activeRef.current && !videoEl.ended) setSegmentPaused(videoEl.paused)
+    }
+    videoEl.addEventListener("pause", sync)
+    videoEl.addEventListener("play", sync)
+    return () => {
+      videoEl.removeEventListener("pause", sync)
+      videoEl.removeEventListener("play", sync)
+    }
+  }, [videoEl])
+
   const hold = useCallback((time: number) => {
     cancel()
     clearActive()
@@ -109,8 +123,12 @@ export function useSegmentPlayer(videoEl: HTMLVideoElement | null) {
 
     const started = videoEl.play()
     if (started && typeof started.catch === "function") {
-      started.catch(() => {
+      started.catch((error: DOMException) => {
         cancel()
+        if (error?.name === "NotAllowedError" && activeRef.current) {
+          setSegmentPaused(true)
+          return
+        }
         finish()
       })
     }

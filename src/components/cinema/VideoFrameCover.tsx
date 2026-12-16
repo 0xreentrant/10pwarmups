@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 
-export function VideoFrameCover({ show, src }: { show: boolean, src: string | null }) {
+export function VideoFrameCover(
+  { show, src, paused = false }: { show: boolean, src: string | null, paused?: boolean },
+) {
   const [failed, setFailed] = useState(false)
   useEffect(() => { setFailed(false) }, [src])
   if (!show) return null
@@ -14,7 +16,7 @@ export function VideoFrameCover({ show, src }: { show: boolean, src: string | nu
           onError={() => setFailed(true)}
         />
       )}
-      <div className="clip-spinner" role="status" aria-label="Loading video" />
+      {!paused && <div className="clip-spinner" role="status" aria-label="Loading video" />}
     </>
   )
 }

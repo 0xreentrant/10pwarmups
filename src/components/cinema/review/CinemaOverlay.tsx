@@ -14,6 +14,7 @@ import {
 import { useMoveTimeline } from "../useMoveTimeline"
 import { useAwaitingVideoFrame, useSnapMediaOpacity } from "../useAwaitingVideoFrame"
 import { VideoFrameCover, clipPosterCss } from "../VideoFrameCover"
+import { PausedOverlay, clipPlayCss } from "../PausedOverlay"
 import { posterSrcForDeck } from "../../../utils/deckVideo"
 import ReviewTapDemo from "./ReviewTapDemo"
 
@@ -45,6 +46,7 @@ export default function CinemaOverlay({
   const [time, setTime] = useState(0)
   const [movesOpen, setMovesOpen] = useState(false)
   const [reviewEnded, setReviewEnded] = useState(false)
+  const [paused, setPaused] = useState(false)
   const [demoComplete, setDemoComplete] = useState(!tapDemo)
   const [cue, setCue] = useState<{ role: "open" | number, sec: number }>({ role: "open", sec: 0 })
   const deckKey = `${deck.id}:${videoSrc ?? ""}`
@@ -75,18 +77,27 @@ export default function CinemaOverlay({
   useEffect(() => {
     setVideoEl(videoSrc ? videoRef.current : null)
     setReviewEnded(false)
+    setPaused(false)
   }, [videoSrc])
 
   useEffect(() => {
     setDemoComplete(!tapDemo)
   }, [tapDemo, videoSrc])
 
-  useEffect(() => {
-    if (!demoComplete || !tapDemo) return
-    videoRef.current?.play().catch(() => {})
-  }, [demoComplete, tapDemo])
-
   usePersistedMediaVolume(videoEl)
+
+  // Not video.paused: that is also true while autoplay is still loading.
+  const playVideo = (video: HTMLVideoElement) => {
+    video.play().catch((error: DOMException) => {
+      if (error.name === "NotAllowedError") setPaused(true)
+    })
+  }
+
+  useEffect(() => {
+    if (!demoComplete || !videoEl) return
+    // autoPlay fails silently when the browser refuses it. play() reports it.
+    playVideo(videoEl)
+  }, [demoComplete, videoEl, videoSrc])
 
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -128,7 +139,7 @@ export default function CinemaOverlay({
     const resume = !video.paused
     if (near) {
       setTime(t)
-      if (resume) video.play().catch(() => {})
+      if (resume) playVideo(video)
       return
     }
     seekSyncRef.current = { active: true, resume }
@@ -146,7 +157,7 @@ export default function CinemaOverlay({
     const { resume } = seekSyncRef.current
     seekSyncRef.current.active = false
     syncTimeFromVideo()
-    if (resume) video.play().catch(() => {})
+    if (resume) playVideo(video)
   }
 
   const handleTimeUpdate = (next: number) => {
@@ -159,13 +170,14 @@ export default function CinemaOverlay({
     if (!video) return
     if (video.paused) {
       setReviewEnded(false)
-      video.play()
+      playVideo(video)
     } else {
       video.pause()
     }
   }
 
   const handleEnded = () => {
+    setPaused(true)
     if (!review) return
     syncTimeFromVideo()
     setReviewEnded(true)
@@ -173,9 +185,10 @@ export default function CinemaOverlay({
 
   const handlePlayAgain = () => {
     setReviewEnded(false)
+    setPaused(false)
     const first = playableIndices[0] ?? 0
     seekToIndex(first)
-    videoRef.current?.play().catch(() => {})
+    if (videoRef.current) playVideo(videoRef.current)
   }
 
   const move = deck.moves[Math.max(0, currentIndex)]
@@ -204,7 +217,7 @@ export default function CinemaOverlay({
     <div className="ct-overlay">
       <CinemaStyles />
 
-      <VideoFrameCover show={awaitingFrame && !!videoSrc} src={posterSrc} />
+      <VideoFrameCover show={awaitingFrame && !!videoSrc} src={posterSrc} paused={paused} />
       {videoSrc ? (
         <video
           ref={videoRef}
@@ -217,6 +230,11 @@ export default function CinemaOverlay({
           onSeeked={handleSeeked}
           onTimeUpdate={e => handleTimeUpdate(e.currentTarget.currentTime)}
           onEnded={handleEnded}
+          onPlay={() => setPaused(false)}
+          // The end also pauses. handleEnded covers that, so Play again doesn't follow a flash of Paused.
+          onPause={e => {
+            if (!e.currentTarget.ended) setPaused(true)
+          }}
         />
       ) : (
         <div className="ct-video ct-video--empty" aria-hidden />
@@ -270,9 +288,13 @@ export default function CinemaOverlay({
         </div>
       )}
 
+      {paused && videoSrc && !reviewEnded && !showTapDemo && (
+        <PausedOverlay label="Play video" onPlay={togglePlay} />
+      )}
+
       {review && reviewEnded && (
         <div className="ct-play-again">
-          <button type="button" className="ct-play-again-btn" aria-label="Play again" onClick={handlePlayAgain}>
+          <button type="button" className="clip-play-btn" aria-label="Play again" onClick={handlePlayAgain}>
             <span className="ct-play-again-icon" aria-hidden>↺</span>
           </button>
         </div>
@@ -728,29 +750,6 @@ function CinemaStyles() {
         animation: ct-play-again-in 200ms ease-out forwards;
       }
 
-      .ct-play-again-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 96px;
-        height: 96px;
-        border-radius: 50%;
-        border: none;
-        background: rgba(0, 0, 0, 0.65);
-        color: #fff;
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
-        cursor: pointer;
-      }
-
-      .ct-play-again-btn:hover {
-        background: rgba(255, 255, 255, 0.22);
-      }
-
-      .ct-play-again-btn:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 3px;
-      }
-
       .ct-play-again-icon {
         font-size: 3.25rem;
         line-height: 1;
@@ -767,6 +766,7 @@ function CinemaStyles() {
         .ct-ripple { animation: none; opacity: 0; }
       }
       ${clipPosterCss}
+      ${clipPlayCss}
     `}</style>
   )
 }

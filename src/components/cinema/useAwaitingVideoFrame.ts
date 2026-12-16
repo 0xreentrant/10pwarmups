@@ -48,8 +48,15 @@ export function useAwaitingVideoFrame(
     video.addEventListener("seeked", onSeeked)
     if (video.requestVideoFrameCallback) rvfcId = video.requestVideoFrameCallback(onFrame)
     else video.addEventListener("loadeddata", onSeeked)
+    // A paused video (autoplay refused) may never present another frame.
+    const onReady = () => {
+      if (video.paused) hideIf(video.currentTime)
+    }
+    video.addEventListener("canplay", onReady)
+    onReady()
     return () => {
       stopped = true
+      video.removeEventListener("canplay", onReady)
       video.removeEventListener("seeked", onSeeked)
       video.removeEventListener("loadeddata", onSeeked)
       video.cancelVideoFrameCallback?.(rvfcId)

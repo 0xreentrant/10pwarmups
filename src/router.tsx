@@ -143,12 +143,6 @@ const betaTestTrainRoute = createRoute({
 const betaTestReviewRoute = createRoute({
   getParentRoute: () => betaTestRoute,
   path: "/review",
-  beforeLoad: ({ params }) => {
-    const snap = getAppSnapshot()
-    if (snap.value !== "review" || snap.context.currentDeckId !== params.warmup) {
-      throw redirect({ to: "/beta-test/$warmup", params: { warmup: params.warmup } })
-    }
-  },
   component: BetaTestReviewRoute,
 })
 
@@ -268,12 +262,6 @@ const trainingRoute = createRoute({
 const reviewRoute = createRoute({
   getParentRoute: () => deckRoute,
   path: "/review",
-  beforeLoad: ({ params }) => {
-    const snap = getAppSnapshot()
-    if (snap.value !== "review" || snap.context.currentDeckId !== params.deckId) {
-      throw redirect({ to: "/$deckId", params: { deckId: params.deckId } })
-    }
-  },
   component: ReviewRoute,
 })
 

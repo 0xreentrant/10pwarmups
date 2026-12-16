@@ -12,6 +12,7 @@ import PartnerTags from "../../PartnerTags"
 import { posterSrcForDeck } from "../../../utils/deckVideo"
 import { useAwaitingVideoFrame, useSnapMediaOpacity } from "../useAwaitingVideoFrame"
 import { VideoFrameCover, clipPosterCss } from "../VideoFrameCover"
+import { PausedOverlay, clipPlayCss } from "../PausedOverlay"
 
 const CORRECT_HOLD_MS = 300
 
@@ -150,6 +151,7 @@ export default function BleedDusk2Overlay({
   const canPauseClock = !finale && drill.phase === "asking" && ready && clockOpen
   const canPauseSegment = !finale && (drill.phase === "correct" || drill.phase === "wrong") && segmentActive
   const canTapVideo = canPauseClock || canPauseSegment
+  const showPaused = !showTapDemo && ((canPauseClock && paused) || (canPauseSegment && segmentPaused))
   const p = clockOpen ? 1 - remaining / ANTE_CLOCK_MS : 0
   const look = fadeLook("dissolve", p)
   const dissolveFull = fadeLook("dissolve", 1)
@@ -192,7 +194,7 @@ export default function BleedDusk2Overlay({
       )}
 
       <div className={`bl-stage ${buzzed ? "bl-stage--slap-buzz" : ""}`}>
-        <VideoFrameCover show={awaitingFrame} src={posterSrc} />
+        <VideoFrameCover show={awaitingFrame} src={posterSrc} paused={showPaused} />
         {videoSrc ? (
           <video
             ref={videoRef}
@@ -260,6 +262,10 @@ export default function BleedDusk2Overlay({
         )}
         {drill.phase === "asking" && !clockOpen && !finale && !showTapDemo && (
           <span className="bl-wait">{videoSrc ? "tape rolling" : "get ready"}</span>
+        )}
+
+        {showPaused && (
+          <PausedOverlay label={canPauseClock ? "Resume timer" : "Play video"} onPlay={togglePause} />
         )}
 
         {buzzed && <SlapOverlay key={`buzz-${drill.beat}`} {...ctx} />}
@@ -469,6 +475,11 @@ function BleedDusk2Styles() {
         color: #fff;
         background: rgba(0, 0, 0, 0.45);
         border: 1px solid rgba(255, 255, 255, 0.28);
+      }
+
+      /* Upper half, clear of the countdown and the answers. */
+      .bl-stage .clip-paused {
+        bottom: 50%;
       }
 
       .bl-ghost {
@@ -759,6 +770,7 @@ function BleedDusk2Styles() {
       }
 
       ${clipPosterCss}
+      ${clipPlayCss}
       @media (prefers-reduced-motion: reduce) {
         .bl-stake { animation: none; }
         .bl-stage--slap-buzz .bl-video { transition-duration: 90ms; }

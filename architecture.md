@@ -89,7 +89,7 @@ stateDiagram-v2
 
 The GitHub Pages build copies the app shell to `dist/privacy/index.html` and `dist/terms/index.html` so direct legal-page URLs resolve on the static host.
 
-Train/review routes guard on `appActor` state + matching deck. URL alone is not enough.
+Train routes guard on `appActor` state + matching deck. URL alone is not enough. Review has no session, so its URL opens it directly.
 
 ## Modes
 

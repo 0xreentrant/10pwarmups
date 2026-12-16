@@ -67,6 +67,64 @@ describe("useSegmentPlayer", () => {
     expect(onEnd).not.toHaveBeenCalled()
   })
 
+  it("reports a pause from the browser during a reveal", () => {
+    const video = document.createElement("video")
+    let paused = false
+    Object.defineProperties(video, {
+      paused: { get: () => paused },
+      play: { value: () => Promise.resolve() },
+      pause: { value: () => {} },
+      currentTime: { value: 1, writable: true },
+    })
+    const { result } = renderHook(() => useSegmentPlayer(video))
+
+    act(() => {
+      result.current.play({ from: 1, to: 10 })
+    })
+    act(() => {
+      paused = true
+      video.dispatchEvent(new Event("pause"))
+    })
+    expect(result.current.segmentPaused).toBe(true)
+
+    act(() => {
+      paused = false
+      video.dispatchEvent(new Event("play"))
+    })
+    expect(result.current.segmentPaused).toBe(false)
+  })
+
+  it("does not report the quiz's own hold as paused", () => {
+    const video = document.createElement("video")
+    Object.defineProperties(video, {
+      paused: { value: true },
+      pause: { value: () => {} },
+      currentTime: { value: 0, writable: true },
+    })
+    const { result } = renderHook(() => useSegmentPlayer(video))
+
+    act(() => {
+      result.current.hold(5)
+      video.dispatchEvent(new Event("pause"))
+    })
+
+    expect(result.current.segmentPaused).toBe(false)
+  })
+
+  it("waits paused when the browser refuses to play a reveal", async () => {
+    const video = fakeVideo()
+    video.play = () => Promise.reject(new DOMException("No gesture", "NotAllowedError"))
+    const onEnd = vi.fn()
+    const { result } = renderHook(() => useSegmentPlayer(video))
+
+    await act(async () => {
+      result.current.play({ from: 0, to: 10 }, { onEnd })
+    })
+
+    expect(result.current.segmentPaused).toBe(true)
+    expect(onEnd).not.toHaveBeenCalled()
+  })
+
   it("finishes immediately when the video source is unavailable", () => {
     const video = fakeVideo()
     Object.defineProperty(video, "error", { get: () => ({ code: 4 }) })

@@ -82,6 +82,18 @@ describe("routing", () => {
     expect(document.querySelector(".bl-deck .ao-option")).toBeTruthy()
   })
 
+  it("shows paused in training only when the timer is paused, not on the question's freeze", async () => {
+    await renderWithRouter(HOME_SERIES_A)
+    await startFirstDeck()
+    expect(screen.queryByText("Paused")).not.toBeInTheDocument()
+
+    fireEvent.click(document.querySelector("video.bl-video")!)
+    expect(screen.getByText("Paused")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume timer" }))
+    expect(screen.queryByText("Paused")).not.toBeInTheDocument()
+  })
+
   it("returns to the rest day after opening another day on the schedule", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date(2026, 7, 29))
@@ -309,6 +321,73 @@ describe("routing", () => {
       expect(screen.getByText("10th Planet")).toBeInTheDocument()
     })
   })
+
+  it.each(["/A1/review", "/beta-test/B3/review"])("opens %s directly without writing progress", async path => {
+    const savedProgress = localStorage.getItem("tp_progress")
+    const { router } = await renderWithRouter(path)
+
+    expect(router.state.location.pathname).toBe(path)
+    expect(document.querySelector(".ct-overlay")).toBeInTheDocument()
+    expect(localStorage.getItem("tp_progress")).toBe(savedProgress)
+  })
+
+  it.each([
+    { from: HOME_SERIES_A, path: "/A1/review" },
+    { from: "/beta-test/B3", path: "/beta-test/B3/review" },
+  ])("stays on $path after a reload", async ({ from, path }) => {
+    const { router, unmount } = await renderWithRouter(from)
+    await dismissBetaProgressIntro()
+    fireEvent.click((await screen.findAllByText("Review"))[0])
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(path)
+    })
+
+    unmount()
+    restartAppActor()
+    const reloaded = await renderWithRouter(path)
+
+    expect(reloaded.router.state.location.pathname).toBe(path)
+    expect(document.querySelector(".ct-overlay")).toBeInTheDocument()
+  })
+
+  it.each([
+    { path: "/A1/training", fallback: "/A1" },
+    { path: "/beta-test/B3/train", fallback: "/beta-test/B3" },
+    { path: "/beta-test/B3/completed", fallback: "/beta-test/B3" },
+  ])("redirects direct $path visits without a session", async ({ path, fallback }) => {
+    const { router } = await renderWithRouter(path)
+
+    expect(router.state.location.pathname).toBe(fallback)
+    expect(document.querySelector(".bl-overlay")).not.toBeInTheDocument()
+  })
+
+  it("keeps completed results when going back to review and forward again", async () => {
+    const { router, history } = await renderWithRouter(HOME_SERIES_A)
+    await dismissScheduleOnboarding()
+    fireEvent.click((await screen.findAllByText("Review"))[0])
+    fireEvent.click(await screen.findByRole("button", { name: "Train" }))
+    await waitForCinematicOptions()
+    await answerDeckMoves(A1_MOVES)
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/A1/completed")
+    }, { timeout: 15000 })
+
+    await act(async () => {
+      history.back()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/A1/review")
+      expect(document.querySelector(".ct-overlay")).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      history.forward()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/A1/completed")
+      expect(screen.getByRole("heading", { level: 2 }).textContent).toMatch(/Perfect/)
+    }, { timeout: 15000 })
+  }, 60000)
 
   it("browser back from completed returns home, not training", async () => {
     const { router, history } = await renderWithRouter(HOME_SERIES_A)
