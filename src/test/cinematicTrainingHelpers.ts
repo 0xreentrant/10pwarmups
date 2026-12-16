@@ -1,4 +1,4 @@
-import { screen, fireEvent, waitFor } from "@testing-library/react"
+import { act, screen, fireEvent, waitFor } from "@testing-library/react"
 
 export function getCinematicOptionButtons() {
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".bl-deck .ao-option"))
@@ -6,25 +6,16 @@ export function getCinematicOptionButtons() {
   return buttons
 }
 
-/** Dismiss the beta landing progress intro if present. */
-export async function dismissBetaProgressIntro() {
-  if (!document.querySelector(".bt-progress-intro")) return
-  fireEvent.click(await screen.findByRole("button", { name: "OK" }))
-}
-
-/** Dismiss the beta train intro (OK) if present; zone beats then auto-advance. */
-export async function dismissTrainingDemoIntro() {
-  const ok = await screen.findByRole("button", { name: "OK" }, { timeout: 5000 }).catch(() => null)
-  if (ok && document.querySelector(".bl-train-demo-intro")) fireEvent.click(ok)
-}
-
 export async function waitForCinematicOptions() {
-  await dismissTrainingDemoIntro()
   await waitFor(() => {
     expect(document.querySelector(".bl-ghost")).toBeTruthy()
     const buttons = getCinematicOptionButtons()
     expect(buttons.some(b => !b.disabled)).toBe(true)
   }, { timeout: 15000 })
+  // The clock opens again when the timeline lands, which would undo a tap made before it.
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  })
   return getCinematicOptionButtons()
 }
 
@@ -50,11 +41,4 @@ export async function answerCinematicDeckMoves(moves: string[]) {
       await waitForCinematicOptions()
     }
   }
-}
-
-export async function startBetaFirstDeck() {
-  await dismissBetaProgressIntro()
-  const trainButtons = await screen.findAllByText("Train")
-  fireEvent.click(trainButtons[0])
-  await waitForCinematicOptions()
 }

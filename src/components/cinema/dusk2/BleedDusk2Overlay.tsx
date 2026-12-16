@@ -7,7 +7,6 @@ import { SlapOverlay, TappedStyles, type TappedCtx } from "../ante/SlapOverlay"
 import { ANTE_CLOCK_MS, useAnteRound, type DrillPhase } from "../ante/useAnteRound"
 import type { BleedVariant } from "./bleedVariant"
 import Dusk2CompleteOverlay from "./Dusk2CompleteOverlay"
-import TrainingZonesDemo from "./TrainingZonesDemo"
 import PartnerTags from "../../PartnerTags"
 import { posterSrcForDeck } from "../../../utils/deckVideo"
 import { useAwaitingVideoFrame, useSnapMediaOpacity } from "../useAwaitingVideoFrame"
@@ -39,8 +38,6 @@ interface OverlayProps {
   progress: ProgressMap
   videoSrc: string | null
   variant: BleedVariant
-  /** Beta-only zones walkthrough before the clock opens. */
-  tapDemo?: boolean
   onOptionClick: (optionIndex: number) => void
   onTapOut?: () => void
   onClose: () => void
@@ -61,7 +58,6 @@ export default function BleedDusk2Overlay({
   progress,
   videoSrc,
   variant,
-  tapDemo = false,
   onOptionClick,
   onTapOut,
   onClose,
@@ -76,8 +72,6 @@ export default function BleedDusk2Overlay({
   const videoRef = useRef<HTMLVideoElement>(null)
   const streakRef = useRef(0)
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
-  const [demoComplete, setDemoComplete] = useState(!tapDemo)
-  const showTapDemo = tapDemo && !demoComplete
   const [showComplete, setShowComplete] = useState(
     () => !!session.locked && !!session.finalAttempt,
   )
@@ -85,10 +79,6 @@ export default function BleedDusk2Overlay({
   useEffect(() => {
     setVideoEl(videoSrc ? videoRef.current : null)
   }, [videoSrc])
-
-  useEffect(() => {
-    setDemoComplete(!tapDemo)
-  }, [tapDemo, videoSrc, deck.id])
 
   // Autoplay needs mute; still restore volume level without writing mute back.
   usePersistedMediaVolume(videoEl, { forceMuted: true })
@@ -107,7 +97,6 @@ export default function BleedDusk2Overlay({
     onTapOut,
     onRestart,
     timestamps: timestampOverrides,
-    holdAsk: showTapDemo,
     config: {
       buzzHoldMs: null,
       correctHoldMs: CORRECT_HOLD_MS,
@@ -133,11 +122,11 @@ export default function BleedDusk2Overlay({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !showTapDemo) onClose()
+      if (e.key === "Escape") onClose()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [onClose, showTapDemo])
+  }, [onClose])
 
   const finale = showComplete || drill.phase === "done" || session.locked
   const awaitingFrame = useAwaitingVideoFrame(
@@ -151,7 +140,7 @@ export default function BleedDusk2Overlay({
   const canPauseClock = !finale && drill.phase === "asking" && ready && clockOpen
   const canPauseSegment = !finale && (drill.phase === "correct" || drill.phase === "wrong") && segmentActive
   const canTapVideo = canPauseClock || canPauseSegment
-  const showPaused = !showTapDemo && ((canPauseClock && paused) || (canPauseSegment && segmentPaused))
+  const showPaused = (canPauseClock && paused) || (canPauseSegment && segmentPaused)
   const p = clockOpen ? 1 - remaining / ANTE_CLOCK_MS : 0
   const look = fadeLook("dissolve", p)
   const dissolveFull = fadeLook("dissolve", 1)
@@ -176,7 +165,7 @@ export default function BleedDusk2Overlay({
       <BleedDusk2Styles />
       <TappedStyles />
 
-      {!showComplete && !showTapDemo && (
+      {!showComplete && (
         <div className="bl-top-bar">
           <div className="bl-top-left">
             {onReview && (
@@ -208,7 +197,7 @@ export default function BleedDusk2Overlay({
             muted
             playsInline
             preload="auto"
-            onClick={canTapVideo && !showTapDemo ? togglePause : undefined}
+            onClick={canTapVideo ? togglePause : undefined}
             aria-label={
               canPauseClock
                 ? paused
@@ -225,7 +214,7 @@ export default function BleedDusk2Overlay({
           <div className="bl-video bl-video--empty" aria-hidden />
         )}
 
-        {canPauseSegment && !showTapDemo && (
+        {canPauseSegment && (
           <button
             type="button"
             className="bl-tap-pause"
@@ -254,13 +243,13 @@ export default function BleedDusk2Overlay({
 
         {!finale && !buzzed && !sharp && <AnteVerdict round={round} buzzerWord="Tapped out!" />}
 
-        {(clockOpen || showTapDemo) && (
+        {clockOpen && (
           <div className="bl-ghost" aria-hidden>
-            <span className="bl-seconds">{showTapDemo && !clockOpen ? "6.0" : seconds}</span>
-            <span className="bl-stake" key={`stake-${stake}`}>×{showTapDemo && !clockOpen ? 4 : stake}</span>
+            <span className="bl-seconds">{seconds}</span>
+            <span className="bl-stake" key={`stake-${stake}`}>×{stake}</span>
           </div>
         )}
-        {drill.phase === "asking" && !clockOpen && !finale && !showTapDemo && (
+        {drill.phase === "asking" && !clockOpen && !finale && (
           <span className="bl-wait">{videoSrc ? "tape rolling" : "get ready"}</span>
         )}
 
@@ -296,7 +285,6 @@ export default function BleedDusk2Overlay({
           </div>
         )}
 
-        {showTapDemo && <TrainingZonesDemo onComplete={() => setDemoComplete(true)} />}
       </div>
     </div>
   )

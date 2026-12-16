@@ -16,15 +16,12 @@ import { useAwaitingVideoFrame, useSnapMediaOpacity } from "../useAwaitingVideoF
 import { VideoFrameCover, clipPosterCss } from "../VideoFrameCover"
 import { PausedOverlay, clipPlayCss } from "../PausedOverlay"
 import { posterSrcForDeck } from "../../../utils/deckVideo"
-import ReviewTapDemo from "./ReviewTapDemo"
 
 interface CinemaOverlayProps {
   deck: Deck
   videoSrc: string | null
   /** Full sequence on the scrubber with Train affordance, no quiz. */
   review?: boolean
-  /** Beta-only tap-zone walkthrough before playback starts. */
-  tapDemo?: boolean
   /** Optional in-memory timestamps (e.g. tagger preview). */
   timestamps?: (number | null)[] | null
   onClose: () => void
@@ -35,7 +32,6 @@ export default function CinemaOverlay({
   deck,
   videoSrc,
   review = false,
-  tapDemo = false,
   timestamps: timestampOverrides = null,
   onClose,
   onTrain,
@@ -47,7 +43,6 @@ export default function CinemaOverlay({
   const [movesOpen, setMovesOpen] = useState(false)
   const [reviewEnded, setReviewEnded] = useState(false)
   const [paused, setPaused] = useState(false)
-  const [demoComplete, setDemoComplete] = useState(!tapDemo)
   const [cue, setCue] = useState<{ role: "open" | number, sec: number }>({ role: "open", sec: 0 })
   const deckKey = `${deck.id}:${videoSrc ?? ""}`
   const [cueDeck, setCueDeck] = useState(deckKey)
@@ -55,7 +50,6 @@ export default function CinemaOverlay({
     setCueDeck(deckKey)
     setCue({ role: "open", sec: 0 })
   }
-  const showTapDemo = tapDemo && !demoComplete
   const awaitingFrame = useAwaitingVideoFrame(
     videoEl,
     videoSrc ? cue.sec : null,
@@ -80,10 +74,6 @@ export default function CinemaOverlay({
     setPaused(false)
   }, [videoSrc])
 
-  useEffect(() => {
-    setDemoComplete(!tapDemo)
-  }, [tapDemo, videoSrc])
-
   usePersistedMediaVolume(videoEl)
 
   // Not video.paused: that is also true while autoplay is still loading.
@@ -94,10 +84,10 @@ export default function CinemaOverlay({
   }
 
   useEffect(() => {
-    if (!demoComplete || !videoEl) return
+    if (!videoEl) return
     // autoPlay fails silently when the browser refuses it. play() reports it.
     playVideo(videoEl)
-  }, [demoComplete, videoEl, videoSrc])
+  }, [videoEl, videoSrc])
 
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -116,11 +106,11 @@ export default function CinemaOverlay({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !movesOpen && !showTapDemo) onClose()
+      if (e.key === "Escape" && !movesOpen) onClose()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [onClose, movesOpen, showTapDemo])
+  }, [onClose, movesOpen])
 
   const seekToIndex = (i: number) => {
     setReviewEnded(false)
@@ -224,7 +214,7 @@ export default function CinemaOverlay({
           src={videoSrc}
           className="ct-video"
           style={awaitingFrame ? { opacity: 0 } : undefined}
-          autoPlay={!tapDemo}
+          autoPlay
           preload="auto"
           playsInline
           onSeeked={handleSeeked}
@@ -243,7 +233,7 @@ export default function CinemaOverlay({
       <div className="ct-scrim-top" />
       <div className="ct-scrim-bottom" />
 
-      {review && !showTapDemo && (
+      {review && (
         <div className="ct-review-bar">
           <div className="ct-review-head">
             <div className="ct-review-title-row">
@@ -264,11 +254,9 @@ export default function CinemaOverlay({
         </div>
       )}
 
-      {!showTapDemo && (
-        <button type="button" className="ct-close" onClick={onClose} aria-label="Exit review">✕</button>
-      )}
+      <button type="button" className="ct-close" onClick={onClose} aria-label="Exit review">✕</button>
 
-      {!reviewEnded && !showTapDemo && (
+      {!reviewEnded && (
         <div className="ct-tapzones">
           <button
             type="button"
@@ -288,7 +276,7 @@ export default function CinemaOverlay({
         </div>
       )}
 
-      {paused && videoSrc && !reviewEnded && !showTapDemo && (
+      {paused && videoSrc && !reviewEnded && (
         <PausedOverlay label="Play video" onPlay={togglePlay} />
       )}
 
@@ -300,9 +288,7 @@ export default function CinemaOverlay({
         </div>
       )}
 
-      {showTapDemo && <ReviewTapDemo onComplete={() => setDemoComplete(true)} />}
-
-      <div className={`ct-caption${review ? " ct-caption--review" : ""}${showTapDemo ? " ct-caption--demo" : ""}`}>
+      <div className={`ct-caption${review ? " ct-caption--review" : ""}`}>
         <PartnerTags players={move.players} classPrefix="ct" />
         {!review && (
           <div className="ct-caption-index">Move {currentIndex + 1} / {deck.moves.length}</div>
@@ -669,10 +655,6 @@ function CinemaStyles() {
         z-index: 15;
         padding: 0 20px 28px;
         pointer-events: auto;
-      }
-
-      .ct-caption--demo {
-        opacity: 0.35;
       }
 
       .ct-partner-tag {

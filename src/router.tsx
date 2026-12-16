@@ -11,7 +11,6 @@ import {
 import { useSelector } from "@xstate/react"
 import AppOverlayPortal, { AppOverlayLayerProvider } from "./components/AppOverlayPortal"
 import ScheduleHomeScreen from "./components/ScheduleHomeScreen"
-import BetaTestScreen from "./components/BetaTestScreen"
 import ProgressScreen from "./components/ProgressScreen"
 import CatalogMockView from "./components/admin/CatalogMockView"
 import LegalPage from "./components/LegalPage"
@@ -36,7 +35,7 @@ import {
   sessionHomePathForDeck,
   sessionHomePathForDeckId,
 } from "./utils/menuReturn"
-import { defaultWeekSeriesLetter, isSeriesLetter } from "./utils/seriesRoute"
+import { defaultWeekSeriesLetter, homePathForDeck, isSeriesLetter } from "./utils/seriesRoute"
 import { listVideoDeckIds } from "./utils/deckVideo"
 
 const TAGGER_MODES: readonly TaggerTab[] = ["edit", "train", "review"]
@@ -49,16 +48,12 @@ function defaultTaggerWarmup(): string {
   return listVideoDeckIds()[0] ?? ""
 }
 
-function isValidWarmup(warmup: string): boolean {
-  return DECKS.some(d => d.id === warmup)
-}
-
 function trainingPathMatches(path: string, deckId: string): boolean {
-  return path === `/${deckId}/training` || path === `/beta-test/${deckId}/train`
+  return path === `/${deckId}/training`
 }
 
 function reviewPathMatches(path: string, deckId: string): boolean {
-  return path === `/${deckId}/review` || path === `/beta-test/${deckId}/review`
+  return path === `/${deckId}/review`
 }
 
 const rootRoute = createRootRoute({
@@ -112,67 +107,17 @@ const termsRoute = createRoute({
   component: () => <LegalPage kind="terms" />,
 })
 
-const betaTestRoute = createRoute({
+// Beta test is gone, but people still have its links.
+const oldBetaTestRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/beta-test/$warmup",
+  path: "/beta-test/$",
   beforeLoad: ({ params }) => {
-    if (!isValidWarmup(params.warmup)) {
-      throw redirect({ to: "/" })
-    }
+    const [warmup, page] = (params._splat ?? "").split("/")
+    const deck = DECKS.find(d => d.id === warmup)
+    if (!deck) throw redirect({ to: "/" })
+    if (page === "review") throw redirect({ to: "/$deckId/review", params: { deckId: deck.id } })
+    throw redirect(homePathForDeck(deck))
   },
-})
-
-const betaTestIndexRoute = createRoute({
-  getParentRoute: () => betaTestRoute,
-  path: "/",
-  component: BetaTestLandingRoute,
-})
-
-const betaTestTrainRoute = createRoute({
-  getParentRoute: () => betaTestRoute,
-  path: "/train",
-  beforeLoad: ({ params }) => {
-    const snap = getAppSnapshot()
-    if (snap.value !== "training" || snap.context.currentDeckId !== params.warmup) {
-      throw redirect({ to: "/beta-test/$warmup", params: { warmup: params.warmup } })
-    }
-  },
-  component: BetaTestTrainingRoute,
-})
-
-const betaTestReviewRoute = createRoute({
-  getParentRoute: () => betaTestRoute,
-  path: "/review",
-  component: BetaTestReviewRoute,
-})
-
-const betaTestCompletedRoute = createRoute({
-  getParentRoute: () => betaTestRoute,
-  path: "/completed",
-  beforeLoad: ({ params }) => {
-    const snap = getAppSnapshot()
-    const warmup = params.warmup
-    if (snap.value === "completed" && snap.context.currentDeckId === warmup) {
-      return
-    }
-    if (hasRestorableCompletion(snap, warmup)) {
-      if (consumePopNavigation()) {
-        appActor.send({ type: "RESTORE_COMPLETED" })
-        return
-      }
-      throw redirect({ to: "/beta-test/$warmup", params: { warmup } })
-    }
-    if (
-      snap.value === "training" &&
-      snap.context.currentDeckId === warmup &&
-      snap.context.session &&
-      !snap.context.session.locked
-    ) {
-      throw redirect({ to: "/beta-test/$warmup/train", params: { warmup } })
-    }
-    throw redirect({ to: "/beta-test/$warmup", params: { warmup } })
-  },
-  component: BetaTestCompletedRoute,
 })
 
 const adminRoute = createRoute({
@@ -301,12 +246,7 @@ export const routeTree = rootRoute.addChildren([
   allProgressRoute,
   privacyRoute,
   termsRoute,
-  betaTestRoute.addChildren([
-    betaTestIndexRoute,
-    betaTestTrainRoute,
-    betaTestReviewRoute,
-    betaTestCompletedRoute,
-  ]),
+  oldBetaTestRoute,
   adminRoute,
   taggerRoute.addChildren([
     taggerIndexRoute,
@@ -343,7 +283,6 @@ function RootLayout() {
   const pathname = useRouterState({ select: s => s.location.pathname })
   const hash = useRouterState({ select: s => s.location.hash })
   const onTagger = pathname.startsWith("/tagger")
-  const onBetaTest = pathname.startsWith("/beta-test")
   const onAdmin = pathname.startsWith("/admin")
   const { open: whatsNewOpen, dismiss: dismissWhatsNew } = useWhatsNew()
 
@@ -441,7 +380,7 @@ function RootLayout() {
             </div>
           )}
           <WhatsNewPopover
-            open={whatsNewOpen && !onBetaTest && !onAdmin && !onTagger}
+            open={whatsNewOpen && !onAdmin && !onTagger}
             onDismiss={dismissWhatsNew}
           />
         </div>
@@ -532,29 +471,6 @@ function AllDecksHomeRoute() {
   )
 }
 
-function BetaTestLandingRoute() {
-  const routerInstance = useRouter()
-  const { warmup } = betaTestRoute.useParams()
-  const deck = DECKS.find(d => d.id === warmup)!
-  const progress = useSelector(appActor, s => s.context.progress)
-
-  return (
-    <BetaTestScreen
-      deck={deck}
-      progress={progress}
-      onDeckClick={deckId => {
-        appActor.send({ type: "START_DECK", deckId })
-        routerInstance.navigate({ to: "/beta-test/$warmup/train", params: { warmup: deckId } })
-      }}
-      onReviewClick={deckId => {
-        appActor.send({ type: "START_REVIEW", deckId })
-        routerInstance.navigate({ to: "/beta-test/$warmup/review", params: { warmup: deckId } })
-      }}
-      onHome={() => routerInstance.navigate({ to: "/" })}
-    />
-  )
-}
-
 function deckSessionHandlers(
   routerInstance: ReturnType<typeof useRouter>,
   deck: (typeof DECKS)[number],
@@ -593,40 +509,6 @@ function deckSessionHandlers(
       routerInstance.navigate(sessionHomePathForDeck(deck))
     },
     onStats: () => routerInstance.navigate({ to: "/$deckId", params: { deckId } }),
-  }
-}
-
-function betaSessionHandlers(
-  routerInstance: ReturnType<typeof useRouter>,
-  deck: (typeof DECKS)[number],
-  warmup: string,
-) {
-  return {
-    onExit: () => {
-      appActor.send({ type: "REQUEST_EXIT" })
-      routerInstance.navigate({ to: "/beta-test/$warmup", params: { warmup } })
-    },
-    onSwitchToReview: () => {
-      appActor.send({ type: "START_REVIEW", deckId: warmup })
-      routerInstance.navigate({ to: "/beta-test/$warmup/review", params: { warmup }, replace: true })
-    },
-    onRestart: () => {
-      appActor.send({ type: "START_DECK", deckId: warmup })
-      routerInstance.navigate({ to: "/beta-test/$warmup/train", params: { warmup } })
-    },
-    onTryAgain: () => {
-      appActor.send({ type: "START_DECK", deckId: deck.id })
-      routerInstance.navigate({ to: "/beta-test/$warmup/train", params: { warmup: deck.id } })
-    },
-    onNext: () => {
-      appActor.send({ type: "GO_HOME" })
-      routerInstance.navigate({ to: "/beta-test/$warmup", params: { warmup } })
-    },
-    onHome: () => {
-      appActor.send({ type: "GO_HOME" })
-      routerInstance.navigate({ to: "/beta-test/$warmup", params: { warmup } })
-    },
-    onStats: () => routerInstance.navigate({ to: "/$deckId", params: { deckId: warmup } }),
   }
 }
 
@@ -692,77 +574,6 @@ function CompletedRoute() {
       send={appActor.send}
       deck={deck}
       {...deckSessionHandlers(routerInstance, deck, deckId)}
-    />
-  )
-}
-
-function BetaTestTrainingRoute() {
-  const routerInstance = useRouter()
-  const { warmup } = betaTestTrainRoute.useParams()
-  const deck = DECKS.find(d => d.id === warmup)!
-  const snap = useSelector(appActor, s => s)
-  const handlers = betaSessionHandlers(routerInstance, deck, warmup)
-
-  useEffect(() => {
-    const sub = appActor.subscribe(snapshot => {
-      if (snapshot.value === "completed" && snapshot.context.currentDeckId === warmup) {
-        routerInstance.navigate({
-          to: "/beta-test/$warmup/completed",
-          params: { warmup },
-          replace: true,
-        })
-      }
-    })
-    return () => sub.unsubscribe()
-  }, [warmup, routerInstance])
-
-  return (
-    <TrainingSessionView
-      snap={snap}
-      send={appActor.send}
-      deck={deck}
-      tapDemo
-      {...handlers}
-      onRestart={() => {
-        appActor.send({ type: "START_DECK", deckId: warmup })
-      }}
-    />
-  )
-}
-
-function BetaTestReviewRoute() {
-  const routerInstance = useRouter()
-  const { warmup } = betaTestReviewRoute.useParams()
-  const deck = DECKS.find(d => d.id === warmup)!
-
-  return (
-    <CinemaReviewView
-      deck={deck}
-      tapDemo
-      onBack={() => {
-        appActor.send({ type: "REQUEST_EXIT" })
-        routerInstance.navigate({ to: "/beta-test/$warmup", params: { warmup } })
-      }}
-      onSwitchToTrain={() => {
-        appActor.send({ type: "START_DECK", deckId: warmup })
-        routerInstance.navigate({ to: "/beta-test/$warmup/train", params: { warmup }, replace: true })
-      }}
-    />
-  )
-}
-
-function BetaTestCompletedRoute() {
-  const routerInstance = useRouter()
-  const { warmup } = betaTestCompletedRoute.useParams()
-  const deck = DECKS.find(d => d.id === warmup)!
-  const snap = useSelector(appActor, s => s)
-
-  return (
-    <TrainingSessionView
-      snap={snap}
-      send={appActor.send}
-      deck={deck}
-      {...betaSessionHandlers(routerInstance, deck, warmup)}
     />
   )
 }

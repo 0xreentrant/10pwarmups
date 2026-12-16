@@ -15,7 +15,6 @@ import {
 } from "./test/trainingHelpers"
 import { waitForCinematicOptions } from "./test/cinematicTrainingHelpers"
 import { defaultWeekSeriesLetter } from "./utils/seriesRoute"
-import { startBetaFirstDeck, dismissBetaProgressIntro } from "./test/cinematicTrainingHelpers"
 
 const A1_MOVES = DECKS.find(d => d.id === "A1")!.moves.map(m => m.text)
 
@@ -31,19 +30,6 @@ function watchForText(text: string) {
   return {
     disconnect: () => observer.disconnect(),
     wasSeen: () => seen,
-  }
-}
-
-/** Beta Review hides its Train button until the tap demo is through. */
-async function skipReviewDemo() {
-  await waitFor(() => {
-    expect(document.querySelector(".ct-overlay")).toBeInTheDocument()
-  })
-  const ok = document.querySelector(".ct-tap-demo-ok")
-  if (!ok) return
-  fireEvent.click(ok)
-  while (document.querySelector(".ct-tap-demo")) {
-    fireEvent.click(document.querySelector(".ct-tap-demo")!)
   }
 }
 
@@ -340,20 +326,17 @@ describe("routing", () => {
     { from: HOME_SERIES_A, first: "Train", switches: ["Review"] },
     { from: HOME_SERIES_A, first: "Review", switches: ["Train", "Review"] },
     { from: HOME_ALL, first: "Train", switches: ["Review", "Train"] },
-    { from: "/beta-test/B3", first: "Review", switches: ["Train"] },
-    { from: "/beta-test/B3", first: "Train", switches: ["Review"] },
   ])("browser back after $first and switches to $switches returns to $from", async ({ from, first, switches }) => {
     const { router, history } = await renderWithRouter("/progress")
     await act(async () => {
       await router.navigate({ to: from })
     })
-    await dismissBetaProgressIntro()
+    await dismissScheduleOnboarding()
     fireEvent.click((await screen.findAllByText(first))[0])
     if (first === "Train") await waitForCinematicOptions()
 
     for (const mode of switches) {
       if (mode === "Train") {
-        await skipReviewDemo()
         fireEvent.click(await screen.findByRole("button", { name: "Train" }))
         await waitForCinematicOptions()
       } else {
@@ -383,7 +366,7 @@ describe("routing", () => {
     })
   }, 60000)
 
-  it.each(["/A1/review", "/beta-test/B3/review"])("opens %s directly without writing progress", async path => {
+  it.each(["/A1/review", "/B3/review"])("opens %s directly without writing progress", async path => {
     const savedProgress = localStorage.getItem("tp_progress")
     const { router } = await renderWithRouter(path)
 
@@ -394,10 +377,10 @@ describe("routing", () => {
 
   it.each([
     { from: HOME_SERIES_A, path: "/A1/review" },
-    { from: "/beta-test/B3", path: "/beta-test/B3/review" },
+    { from: "/series/B", path: "/B1/review" },
   ])("stays on $path after a reload", async ({ from, path }) => {
     const { router, unmount } = await renderWithRouter(from)
-    await dismissBetaProgressIntro()
+    await dismissScheduleOnboarding()
     fireEvent.click((await screen.findAllByText("Review"))[0])
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(path)
@@ -413,8 +396,7 @@ describe("routing", () => {
 
   it.each([
     { path: "/A1/training", fallback: "/A1" },
-    { path: "/beta-test/B3/train", fallback: "/beta-test/B3" },
-    { path: "/beta-test/B3/completed", fallback: "/beta-test/B3" },
+    { path: "/B3/training", fallback: "/B3" },
   ])("redirects direct $path visits without a session", async ({ path, fallback }) => {
     const { router } = await renderWithRouter(path)
 
@@ -727,61 +709,37 @@ describe("routing", () => {
     expect(router.state.location.pathname).toBe("/tagger/A1/edit")
   })
 
-  it("renders beta test landing for a valid warmup", async () => {
-    await renderWithRouter("/beta-test/B3")
+  it.each([
+    { old: "/beta-test/B3", path: "/series/B" },
+    { old: "/beta-test/B3/", path: "/series/B" },
+    { old: "/beta-test/B3/train", path: "/series/B" },
+    { old: "/beta-test/B3/completed", path: "/series/B" },
+    { old: "/beta-test/B3/review", path: "/B3/review" },
+    { old: "/beta-test/B3/review/", path: "/B3/review" },
+    { old: "/beta-test/ramey-flow", path: "/all" },
+    { old: "/beta-test/ramey-flow/review", path: "/ramey-flow/review" },
+  ])("redirects old $old links to $path", async ({ old, path }) => {
+    const { router, history } = await renderWithRouter("/progress")
+    await act(async () => {
+      await router.navigate({ href: old })
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(path)
+    })
 
-    expect(screen.getByText("Beta")).toBeInTheDocument()
-    expect(document.querySelector(".bt-progress-intro")).toBeTruthy()
-    expect(screen.getByText("V2 Warmups")).toBeInTheDocument()
-    expect(screen.getByText("Trainer")).toBeInTheDocument()
-    expect(screen.getByText("Stalk")).toBeInTheDocument()
-    expect(screen.getAllByText("Train")).toHaveLength(1)
+    await act(async () => {
+      history.back()
+    })
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/progress")
+    })
   })
 
-  it("redirects invalid beta warmup to home", async () => {
+  it("redirects an old beta link to an unknown warmup to the schedule", async () => {
     const { router } = await renderWithRouter("/beta-test/ZZZ")
 
     await screen.findByText("10th Planet")
     const letter = defaultWeekSeriesLetter()
     expect(router.state.location.pathname).toBe(letter ? `/series/${letter}` : "/")
-  })
-
-  it("navigates to cinematic training from beta test landing", async () => {
-    const { router } = await renderWithRouter("/beta-test/B3")
-
-    await dismissBetaProgressIntro()
-    fireEvent.click(screen.getByText("Train"))
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/beta-test/B3/train")
-    })
-    expect(document.querySelector(".bl-overlay")).toBeTruthy()
-    expect(document.querySelector(".bl-train-demo")).toBeTruthy()
-  })
-
-  it("navigates to cinematic review from beta test landing", async () => {
-    const { router } = await renderWithRouter("/beta-test/B3")
-
-    await dismissBetaProgressIntro()
-    fireEvent.click(screen.getByText("Review"))
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/beta-test/B3/review")
-    })
-    expect(document.querySelector(".ct-overlay")).toBeTruthy()
-    expect(document.querySelector(".ct-tap-demo")).toBeTruthy()
-    expect(document.querySelector(".ct-tap-demo-intro")).toBeTruthy()
-  })
-
-  it("confirms before switching from cinematic training to review", async () => {
-    const { router } = await renderWithRouter("/beta-test/B3")
-    await startBetaFirstDeck()
-
-    fireEvent.click(screen.getByRole("button", { name: "Review" }))
-    expect(screen.getByText(/Switch to review/i)).toBeInTheDocument()
-
-    fireEvent.click(screen.getByText("Go to review"))
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/beta-test/B3/review")
-    })
-    expect(document.querySelector(".ct-overlay")).toBeTruthy()
   })
 })
