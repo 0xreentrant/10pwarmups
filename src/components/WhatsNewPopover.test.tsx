@@ -25,7 +25,7 @@ describe("What's New popover", () => {
     const homeLink = within(dialog).getByRole("link", { name: "Home" })
     expect(homeLink).toHaveAttribute("href", "/")
     const link = within(dialog).getByRole("link", { name: /latest updates/i })
-    expect(link).toHaveAttribute("href", "updates.html")
+    expect(link).toHaveAttribute("href", "/updates.html")
     expect(link).toHaveAttribute("target", "_blank")
   })
 

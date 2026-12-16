@@ -12,6 +12,7 @@
 - [ ] Open `/G3/review` from a pasted link, then reload. Review stays open. The video plays, or shows Paused and a play button with no spinner until tapped. Pausing in Review, or the timer in Train, shows the same. A question's freeze does not. A pasted `/G3/training` link still goes to progress.
 - [ ] From a series, open a warmup's Train, switch to Review, then go Back (button and edge swipe). The series shows, not the warmup's progress or Train. The same holds after Review, then Train, and after several switches.
 - [ ] Open old beta links. `/beta-test/G3/review` opens `/G3/review` with no intro, and `/beta-test/G3` opens Series G.
+- [ ] After a deploy, run `curl -I` on `https://openthesystem.app` plus `/G3/review`, `/series/G` and `/beta-test/G3/review`. Each returns 200 with no redirect. `/nope` returns 404.
 - [ ] Week pills are all buttons. On a rest day, open another day, then tap a rest pill. The schedule returns to no warmup for today.
 - [ ] Open All. Attack Series, Ramey Flow, Marvin Flow, and Preschool Flow are under Special Flows. Series A is only A1-A4.
 - [ ] Open /admin Sections. Special Flows is a real row with those four warmups counted.

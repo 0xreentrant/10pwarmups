@@ -372,7 +372,7 @@ function RootLayout() {
               {!onTagger && (
                 <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
                   <span>(c) 0xreentrant 2026</span>
-                  <a href="updates.html" className="text-muted no-underline">Latest Updates</a>
+                  <a href="/updates.html" className="text-muted no-underline">Latest Updates</a>
                   <a href="/privacy" className="text-muted no-underline">Privacy Policy</a>
                   <a href="/terms" className="text-muted no-underline">Terms of Service</a>
                 </div>

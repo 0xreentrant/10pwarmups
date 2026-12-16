@@ -32,7 +32,7 @@ export default function WhatsNewPopover({ open, onDismiss }: WhatsNewPopoverProp
         <li>Video volume remembered across sessions</li>
       </ul>
       <p className="m-0 mt-2.5 text-muted leading-normal">
-        Check the <a href="updates.html" className={POPOVER_LINK} target="_blank" rel="noopener noreferrer">latest updates</a>.
+        Check the <a href="/updates.html" className={POPOVER_LINK} target="_blank" rel="noopener noreferrer">latest updates</a>.
       </p>
       <div className="mt-3 flex justify-end">
         <button type="button" className="btn btn-primary" onClick={onDismiss}>Got it</button>

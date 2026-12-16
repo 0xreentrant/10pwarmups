@@ -59,6 +59,14 @@ describe("routing", () => {
     expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms")
   })
 
+  it("links Latest Updates to the site root from a nested page", async () => {
+    localStorage.removeItem(WHATS_NEW_STORAGE_KEY)
+    await renderWithRouter(HOME_SERIES_A)
+
+    const links = screen.getAllByRole("link", { name: /latest updates/i })
+    expect(links.map(link => link.getAttribute("href"))).toEqual(["/updates.html", "/updates.html"])
+  })
+
   it("renders all-deck progress at /progress", async () => {
     await renderWithRouter("/progress")
     expect(screen.getByText("Progress")).toBeInTheDocument()

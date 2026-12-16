@@ -84,7 +84,7 @@ stateDiagram-v2
 | `/admin` | `CatalogMockView` (WordPress-style catalog editor backed by SQLite) |
 | `/tagger/$warmup/$mode` | `TaggerView` (`edit` \| `train` \| `review`). No admin token reloads to Google before the view mounts, unless this tab just logged out |
 
-The GitHub Pages build copies the app shell to `dist/privacy/index.html` and `dist/terms/index.html` so direct legal-page URLs resolve on the static host.
+The GitHub Pages build copies the app shell to `dist/<route>.html` and `dist/<route>/index.html` for each app route (`vite/routeShells.ts`), so deep links return HTTP 200. Warmup ids come from `server/seed.sql`: a warmup added in `/admin` returns 404, and still renders, until you regenerate the seed and deploy. Other paths return 404.
 
 Train routes guard on `appActor` state + matching deck. URL alone is not enough. Review has no session, so its URL opens it directly.
 
@@ -190,6 +190,7 @@ Local: Vite stays on `http://localhost:5174` (`strictPort`, including preview an
 
 | Date | Change |
 |------|--------|
+| 2026-12-16 | App deep links have static shells and return HTTP 200 on GitHub Pages. |
 | 2026-12-16 | Beta test is gone: its routes, landing page and demos. Its old links redirect. |
 | 2026-12-08 | Tagger edit uses a full desktop viewport; embedded train/review previews remain phone-framed. |
 | 2026-12-08 | Privacy Policy and Terms of Service are available at `/privacy` and `/terms`, linked in the shared footer with static route shells for GitHub Pages. |

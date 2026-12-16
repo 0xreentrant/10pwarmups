@@ -1,8 +1,9 @@
-import { copyFile, mkdir } from "node:fs/promises"
+import { copyFile, mkdir, readFile } from "node:fs/promises"
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
+import { routeShellPaths, warmupIdsFromSeed } from "./vite/routeShells"
 
 const base = "/"
 const tailscaleHost = process.env.TAILSCALE_HOST
@@ -74,13 +75,22 @@ export default defineConfig({
       },
     }),
     {
-      name: "static-legal-route-shells",
+      name: "static-route-shells",
       apply: "build",
-      async closeBundle() {
-        for (const route of ["privacy", "terms"]) {
-          await mkdir(`dist/${route}`, { recursive: true })
-          await copyFile("dist/index.html", `dist/${route}/index.html`)
-        }
+      closeBundle: {
+        // After the service worker is generated, so the shells stay out of its precache.
+        order: "post",
+        sequential: true,
+        async handler() {
+          const ids = warmupIdsFromSeed(await readFile("server/seed.sql", "utf8"))
+          if (!ids.length) throw new Error("No warmups in server/seed.sql for the route shells")
+          for (const route of routeShellPaths(ids)) {
+            await mkdir(`dist/${route}`, { recursive: true })
+            // route.html answers /route without a redirect, route/index.html answers /route/.
+            await copyFile("dist/index.html", `dist/${route}.html`)
+            await copyFile("dist/index.html", `dist/${route}/index.html`)
+          }
+        },
       },
     },
   ],
