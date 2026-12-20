@@ -80,14 +80,11 @@ stateDiagram-v2
 | `/$deckId/training` | `TrainingSessionView` → dusk2 train |
 | `/$deckId/review` | `CinemaReviewView` → `CinemaOverlay` |
 | `/$deckId/completed` | `TrainingSessionView` (locked / end card) |
-| `/beta-test/$warmup` | `BetaTestScreen` |
-| `/beta-test/$warmup/train` | train + `tapDemo` |
-| `/beta-test/$warmup/review` | review + `tapDemo` |
-| `/beta-test/$warmup/completed` | completed |
+| `/beta-test/*` | old beta links. `…/review` redirects to `/$deckId/review`, the rest to that warmup's menu |
 | `/admin` | `CatalogMockView` (WordPress-style catalog editor backed by SQLite) |
 | `/tagger/$warmup/$mode` | `TaggerView` (`edit` \| `train` \| `review`). No admin token reloads to Google before the view mounts, unless this tab just logged out |
 
-The GitHub Pages build copies the app shell to `dist/privacy/index.html` and `dist/terms/index.html` so direct legal-page URLs resolve on the static host.
+The GitHub Pages build copies the app shell to `dist/<route>.html` and `dist/<route>/index.html` for each app route (`vite/routeShells.ts`), so deep links return HTTP 200. Warmup ids come from `server/seed.sql`: a warmup added in `/admin` returns 404, and still renders, until you regenerate the seed and deploy. Other paths return 404.
 
 Train routes guard on `appActor` state + matching deck. URL alone is not enough. Review has no session, so its URL opens it directly.
 
@@ -102,7 +99,7 @@ Train routes guard on `appActor` state + matching deck. URL alone is not enough.
 | Tagger | `taggerMachine` (+ local preview machine) | N/A for edit | not global `tp_progress` | edit uses a full desktop viewport; train/review keep phone frames |
 | Catalog | `/admin` SQLite via the API | N/A | admin bearer | edit entry title and section; add sections and entries |
 
-Train → Review confirms via `ReviewConfirmPopover` and drops the in-flight attempt. Review → Train is immediate `START_DECK`.
+Train → Review confirms via `ReviewConfirmPopover` and drops the in-flight attempt. Review → Train is immediate `START_DECK`. Both switches replace the history entry, so Back leaves the warmup. ✕, Escape, Home, Try again and Next add no entry either: a warmup has one entry at a time, which remembers the menu it came from (`closeWarmup` in `src/router.tsx`). Closing leaves that menu once.
 
 Untagged decks stay on the schedule. Review plays the clip. Train stays disabled on the row and in review until at least one move has a start time.
 
@@ -144,7 +141,7 @@ sequenceDiagram
 |---------|------------|
 | Home / schedule | `ScheduleHomeScreen`, `DeckRow`, heat bars. Every week pill is a button. A rest pill returns to today's week home. |
 | Legal pages | `LegalPage` at `/privacy` and `/terms`, linked from the shared footer. |
-| Review cinema | `CinemaReviewView` → `CinemaOverlay` (+ optional `ReviewTapDemo`) |
+| Review cinema | `CinemaReviewView` → `CinemaOverlay` |
 | Train cinema | `TrainingSessionView` → `Dusk2TrainingView` → `BleedDusk2Overlay` |
 | Complete | `Dusk2CompleteOverlay` when `session.locked` |
 | Progress | `ProgressScreen` |
@@ -193,6 +190,8 @@ Local: Vite stays on `http://localhost:5174` (`strictPort`, including preview an
 
 | Date | Change |
 |------|--------|
+| 2026-12-16 | App deep links have static shells and return HTTP 200 on GitHub Pages. |
+| 2026-12-16 | Beta test is gone: its routes, landing page and demos. Its old links redirect. |
 | 2026-12-08 | Tagger edit uses a full desktop viewport; embedded train/review previews remain phone-framed. |
 | 2026-12-08 | Privacy Policy and Terms of Service are available at `/privacy` and `/terms`, linked in the shared footer with static route shells for GitHub Pages. |
 | 2026-10-07 | Tagger admin Google login locally. Prod droplet deploy is the next step. |

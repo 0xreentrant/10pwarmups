@@ -8,11 +8,6 @@ const SERIES_STEPS = [
   { zone: "train", label: "train", body: "Test yourself move by move in cinematic train mode." },
 ] as const
 
-const DECK_STEPS = [
-  { zone: "review", label: "review", body: "Watch the warmup first. Learn the moves before you train." },
-  { zone: "train", label: "train", body: "Test yourself move by move in cinematic train mode." },
-] as const
-
 type DemoZone = (typeof SERIES_STEPS)[number]["zone"]
 
 interface ZoneRect {
@@ -23,7 +18,6 @@ interface ZoneRect {
 }
 
 interface BetaScheduleDemoProps {
-  mode: "series" | "deck"
   onComplete: () => void
 }
 
@@ -43,8 +37,8 @@ function readZoneRect(zone: DemoZone): ZoneRect | null {
   return { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
 }
 
-export default function BetaScheduleDemo({ mode, onComplete }: BetaScheduleDemoProps) {
-  const steps = mode === "series" ? SERIES_STEPS : DECK_STEPS
+export default function BetaScheduleDemo({ onComplete }: BetaScheduleDemoProps) {
+  const steps = SERIES_STEPS
   const [stepIndex, setStepIndex] = useState(0)
   const [zoneRect, setZoneRect] = useState<ZoneRect | null>(null)
 

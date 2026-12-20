@@ -98,8 +98,6 @@ export interface UseAnteRoundArgs {
   config?: AnteRoundConfig
   /** Optional in-memory timestamps (e.g. tagger preview). */
   timestamps?: (number | null)[] | null
-  /** Hold first frame and keep the clock closed (e.g. pre-round demo). */
-  holdAsk?: boolean
 }
 
 export function useAnteRound({
@@ -111,7 +109,6 @@ export function useAnteRound({
   onRestart,
   config = {},
   timestamps: timestampOverrides = null,
-  holdAsk = false,
 }: UseAnteRoundArgs): AnteRound {
   const { buzzHoldMs = 1600, buzzReplay = false, correctHoldMs } = config
   const clockRef = useRef(0)
@@ -268,17 +265,6 @@ export function useAnteRound({
     const t = timeline.timestamps[deckMoveIdx]
     hold(isFiniteTimestamp(t) ? t : 0)
 
-    if (holdAsk) {
-      setReady(false)
-      setLive(false)
-      setPaused(false)
-      return () => {
-        if (clockRef.current) window.clearTimeout(clockRef.current)
-        clockRef.current = 0
-        cancel()
-      }
-    }
-
     const openClock = () => {
       const snap = sessionRef.current
       const optsAtOpen = snap.options
@@ -309,7 +295,7 @@ export function useAnteRound({
       cancel()
     }
     // beat re-opens the ask after settle; session length is the ask index while asking
-  }, [timeline, phase, beat, session.locked, session.moveSequence.length, total, holdAsk])
+  }, [timeline, phase, beat, session.locked, session.moveSequence.length, total])
 
   useEffect(() => {
     if (!timeline) return

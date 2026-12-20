@@ -25,7 +25,7 @@ describe("What's New popover", () => {
     const homeLink = within(dialog).getByRole("link", { name: "Home" })
     expect(homeLink).toHaveAttribute("href", "/")
     const link = within(dialog).getByRole("link", { name: /latest updates/i })
-    expect(link).toHaveAttribute("href", "updates.html")
+    expect(link).toHaveAttribute("href", "/updates.html")
     expect(link).toHaveAttribute("target", "_blank")
   })
 
@@ -47,11 +47,5 @@ describe("What's New popover", () => {
     fireEvent.keyDown(document, { key: "Escape" })
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(localStorage.getItem(WHATS_NEW_STORAGE_KEY)).toBe(APP_RELEASE_VERSION)
-  })
-
-  it("does not show on beta-test pages and leaves release unseen", async () => {
-    await renderWithRouter("/beta-test/B3")
-    expect(screen.queryByText("What's New")).not.toBeInTheDocument()
-    expect(localStorage.getItem(WHATS_NEW_STORAGE_KEY)).toBeNull()
   })
 })

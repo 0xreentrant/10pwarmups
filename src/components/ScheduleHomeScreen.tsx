@@ -126,7 +126,7 @@ export default function ScheduleHomeScreen({
       )}
       {showDemo && (
         <AppOverlayPortal>
-          <BetaScheduleDemo mode="series" onComplete={onboarding.completeDemo} />
+          <BetaScheduleDemo onComplete={onboarding.completeDemo} />
         </AppOverlayPortal>
       )}
 
