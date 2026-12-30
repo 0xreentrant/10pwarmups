@@ -132,13 +132,11 @@ export default function CinemaOverlay({
     const video = videoRef.current
     const near = !!video && video.readyState >= 2 && Math.abs(video.currentTime - t) < 0.05
     if (!near) setCue({ role: clamped, sec: t })
-    if (!video) {
-      setTime(t)
-      return
-    }
+    // Before the seek lands, so a quick second tap steps from this move.
+    setTime(t)
+    if (!video) return
     const resume = !video.paused
     if (near) {
-      setTime(t)
       if (resume) playVideo(video)
       return
     }

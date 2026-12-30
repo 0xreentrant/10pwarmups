@@ -16,6 +16,7 @@
 - [ ] Hard-refresh /all offline after one online load. Special Flows still lists Attack Series from the saved catalog.
 - [ ] Open Preschool Flow review. The clip plays (~48s) and Train stays disabled until moves are tagged.
 - [ ] Open an untagged warmup (Ramey Flow, G2, or H2). It is on the schedule. Review plays the clip. Train is disabled on the row and in review.
+- [ ] Pause A1 review and step with the side taps, the segments, and Show moves. The caption, partner tag, and segments change with the video on every tap, also when you tap Next three times fast.
 - [ ] Scrub a warmup in train or review. Seeking uses a normal network response. The service worker does not cache the mp4.
 - [ ] In the tagger settings, clear Keyboard nudge and type 250. The field stays empty while you delete, then shows 250.
 - [ ] Open tagger settings and press Escape. The menu closes.
