@@ -91,6 +91,9 @@ export function isFiniteTimestamp(t: number | null | undefined): t is number {
   return typeof t === "number" && Number.isFinite(t)
 }
 
+/** Browsers round a seek down (11.12784969 lands on 11.127849), so a tag this close counts as reached. */
+const SEEK_ROUNDING_SEC = 0.005
+
 /**
  * Move whose start is the latest at or before time (by time value, not list order).
  * Sorted lists match index-scan; unsorted tags (e.g. A2) still pick the true current start.
@@ -105,7 +108,7 @@ export function moveIndexAtTime(
   for (let i = 0; i < timestamps.length; i++) {
     const t = timestamps[i]
     if (!isFiniteTimestamp(t)) continue
-    if (time >= t && t >= bestT) {
+    if (time + SEEK_ROUNDING_SEC >= t && t >= bestT) {
       bestT = t
       idx = i
     }

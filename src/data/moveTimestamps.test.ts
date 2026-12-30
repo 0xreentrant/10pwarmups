@@ -42,6 +42,12 @@ describe("moveIndexAtTime", () => {
     expect(moveIndexAtTime(times, 6.1)).toBe(4)
   })
 
+  it("counts a tag as reached when the seek to it was rounded down", () => {
+    const times = [0, 11.12784969140625, 23.59028144140625]
+    expect(moveIndexAtTime(times, 11.127849)).toBe(1)
+    expect(moveIndexAtTime(times, 11.1)).toBe(0)
+  })
+
   it("skips null and non-finite slots", () => {
     expect(moveIndexAtTime([0, null, 10], 5)).toBe(0)
     expect(moveIndexAtTime([0, null, 10], 10)).toBe(2)
