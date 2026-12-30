@@ -83,12 +83,14 @@ export default function WarmupScheduleTracker({
     <div data-beta-demo={demo ? "tracker" : undefined}>
       <p className="text-[0.65rem] tracking-[0.18em] uppercase text-muted mb-2">This week&apos;s schedule</p>
       <WeekPills weekDays={state.weekDays} onGroupSelect={onGroupSelect} onRestSelect={onRestSelect} />
-      <TodayBanner
-        isTrainingDay={state.isTrainingDay}
-        featuredGroup={state.featuredGroup}
-        featuredDeckId={state.featuredDeckId}
-        weekSummary={weekSummary}
-      />
+      {state.isCurrentWeek && (
+        <TodayBanner
+          isTrainingDay={state.isTrainingDay}
+          featuredGroup={state.featuredGroup}
+          featuredDeckId={state.featuredDeckId}
+          weekSummary={weekSummary}
+        />
+      )}
     </div>
   )
 }

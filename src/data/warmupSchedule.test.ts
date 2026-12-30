@@ -38,13 +38,15 @@ describe("warmupSchedule", () => {
     expect(formatWeekGroupsSummary(state.weekDays)).toBe("Mon H3 · Tue G3 · Wed F3 · Thu E3")
   })
 
-  it("overrides weekNumber while keeping the calendar weekday", () => {
+  it("features nothing as today when another week is viewed", () => {
     const wed = new Date(2026, 7, 26)
     expect(getWeekNumber(wed)).toBe(6)
     const week1 = getScheduleState(wed, 1)
     expect(week1.weekNumber).toBe(1)
-    expect(week1.featuredGroup).toBe("C")
-    expect(week1.featuredDeckId).toBe("C1")
+    expect(week1.isCurrentWeek).toBe(false)
+    expect(week1.featuredGroup).toBe(null)
+    expect(week1.featuredDeckId).toBe(null)
+    expect(week1.weekDays.some(d => d.isToday)).toBe(false)
     expect(formatWeekGroupsSummary(week1.weekDays)).toBe("Mon A1 · Tue B1 · Wed C1 · Thu D1")
   })
 
