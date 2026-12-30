@@ -29,6 +29,23 @@ export function clearMenuReturn() {
   allScrollY = null
 }
 
+interface ReviewReturn {
+  path: string
+  week: number
+  scrollY: number
+}
+
+let reviewReturn: ReviewReturn | null = null
+
+/** While Review is open, the view that closing it or going Back should restore. */
+export function setReviewReturn(view: ReviewReturn | null) {
+  reviewReturn = view
+}
+
+export function peekReviewReturn(path: string): ReviewReturn | null {
+  return reviewReturn?.path === path ? reviewReturn : null
+}
+
 export function sessionHomePathForDeckId(deckId: string) {
   if (consumeReturnToAll()) return { to: "/all" as const }
   return homePathForDeckId(deckId)

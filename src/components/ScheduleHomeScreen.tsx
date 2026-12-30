@@ -34,9 +34,10 @@ interface ScheduleHomeScreenProps {
   view: "week" | "all"
   seriesLetter: SeriesId | null
   scrollToSectionId?: string
+  initialWeek?: number
   progress: ProgressMap
-  onDeckClick: (deckId: string) => void
-  onReviewClick: (deckId: string) => void
+  onDeckClick: (deckId: string, viewWeek: number) => void
+  onReviewClick: (deckId: string, viewWeek: number) => void
   onSeriesSelect: (letter: SeriesId) => void
   onAllSelect: () => void
   onWeekSchedule: () => void
@@ -47,6 +48,7 @@ export default function ScheduleHomeScreen({
   view,
   seriesLetter,
   scrollToSectionId,
+  initialWeek,
   progress,
   onDeckClick,
   onReviewClick,
@@ -56,7 +58,7 @@ export default function ScheduleHomeScreen({
   onStats,
 }: ScheduleHomeScreenProps) {
   const [showScrollTop, setShowScrollTop] = useState(false)
-  const [viewWeek, setViewWeek] = useState(() => getWeekNumber(new Date()))
+  const [viewWeek, setViewWeek] = useState(() => initialWeek ?? getWeekNumber(new Date()))
   const [weekMenuOpen, setWeekMenuOpen] = useState(false)
   const weekMenuRef = useRef<HTMLDivElement>(null)
   const onboarding = useScheduleOnboarding()
@@ -67,6 +69,8 @@ export default function ScheduleHomeScreen({
   const showDemo = onboarding.showDemo && canRunDemo
   const demoSeriesLetter = showDemo ? seriesLetterForScheduleDemo(seriesLetter) : seriesLetter
   const dimmed = introOpen || showDemo
+  const openTrain = (deckId: string) => onDeckClick(deckId, viewWeek)
+  const openReview = (deckId: string) => onReviewClick(deckId, viewWeek)
 
   useEffect(() => {
     analytics.pageview(view === "all" ? "/all" : seriesLetter ? `/series/${seriesLetter}` : "/")
@@ -199,7 +203,7 @@ export default function ScheduleHomeScreen({
             onRestSelect={onWeekSchedule}
             demo={showDemo}
           />
-          <WarmupSearchBar onSelect={onReviewClick} />
+          <WarmupSearchBar onSelect={openReview} />
           <SeriesIndexNav
             todayGroup={schedule.featuredGroup}
             activeLetter={demoSeriesLetter}
@@ -210,8 +214,8 @@ export default function ScheduleHomeScreen({
             <SeriesDeckSection
               letter={demoSeriesLetter}
               progress={progress}
-              onDeckClick={onDeckClick}
-              onReviewClick={onReviewClick}
+              onDeckClick={openTrain}
+              onReviewClick={openReview}
               demoFirstRow={showDemo}
             />
           )}
@@ -223,7 +227,7 @@ export default function ScheduleHomeScreen({
               ← Week schedule
             </button>
           </div>
-          <WarmupSearchBar onSelect={onReviewClick} />
+          <WarmupSearchBar onSelect={openReview} />
           <SeriesIndexNav
             todayGroup={schedule.featuredGroup}
             allActive
@@ -232,8 +236,8 @@ export default function ScheduleHomeScreen({
           />
           <AllDeckSections
             progress={progress}
-            onDeckClick={onDeckClick}
-            onReviewClick={onReviewClick}
+            onDeckClick={openTrain}
+            onReviewClick={openReview}
           />
         </>
       )}

@@ -31,11 +31,13 @@ import { getAppScrollTop, portraitViewportScale, scrollAppTo } from "./utils/app
 import {
   clearMenuReturn,
   consumeAllScrollY,
+  peekReviewReturn,
   rememberAllMenuReturn,
   sessionHomePathForDeck,
   sessionHomePathForDeckId,
+  setReviewReturn,
 } from "./utils/menuReturn"
-import { defaultWeekSeriesLetter, homePathForDeck, isSeriesLetter } from "./utils/seriesRoute"
+import { defaultWeekSeriesLetter, homePathForDeck, homePathForDeckId, isSeriesLetter } from "./utils/seriesRoute"
 import { listVideoDeckIds } from "./utils/deckVideo"
 
 const TAGGER_MODES: readonly TaggerTab[] = ["edit", "train", "review"]
@@ -49,19 +51,33 @@ function defaultTaggerWarmup(): string {
 }
 
 /** A warmup's history entry remembers the menu under it. Every replace inside the warmup keeps that. */
-function warmupEntryState(routerInstance: ReturnType<typeof useRouter>) {
-  return { menu: routerInstance.history.location.href }
+function warmupEntryState(routerInstance: ReturnType<typeof useRouter>, week: number, scrollY: number) {
+  return {
+    menu: routerInstance.history.location.href,
+    menuView: { week, scrollY, pageLoad: performance.timeOrigin },
+  }
 }
 
-/** Leaves no warmup entry in history, behind or ahead, and no second copy of the menu behind. */
+/** The view Review was opened from. Null for a direct link, and after a reload, which keeps history state. */
+function reviewOpenedFrom(routerInstance: ReturnType<typeof useRouter>) {
+  const { menu, menuView } = routerInstance.history.location.state
+  if (!menu || menuView?.pageLoad !== performance.timeOrigin) return null
+  return { path: menu.split(/[?#]/)[0], week: menuView.week, scrollY: menuView.scrollY }
+}
+
+/**
+ * Leaves no warmup entry in history, behind or ahead, and no second copy of the menu behind.
+ * Review passes `toMenu`. Without it, only All and the deck's own series count as the menu.
+ */
 function closeWarmup(
   routerInstance: ReturnType<typeof useRouter>,
   home: ReturnType<typeof sessionHomePathForDeckId>,
+  toMenu?: boolean,
 ) {
   const { history } = routerInstance
   const { menu } = history.location.state
   const menuPath = menu?.split(/[?#]/)[0]
-  if (menu && (menuPath === "/all" || menuPath === routerInstance.buildLocation(home).pathname)) {
+  if (menu && ((toMenu ?? menuPath === "/all") || menuPath === routerInstance.buildLocation(home).pathname)) {
     // Back alone would leave the warmup ahead, so turn its entry into the menu first.
     history.replace(menu)
     // Browser history queues the replace, and it has to land before the back.
@@ -296,6 +312,8 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     /** The menu's href, on an entry opened from a menu. */
     menu?: string
+    /** What that menu showed, and the page load it was opened in. */
+    menuView?: { week: number; scrollY: number; pageLoad: number }
   }
 }
 
@@ -342,7 +360,7 @@ function RootLayout() {
   }, [routerInstance])
 
   useEffect(() => {
-    if (pathname === "/all" || hash) return
+    if (pathname === "/all" || hash || peekReviewReturn(pathname)) return
     const frame = requestAnimationFrame(() => scrollAppTo(0))
     return () => cancelAnimationFrame(frame)
   }, [hash, pathname])
@@ -420,11 +438,21 @@ function RootLayout() {
 function useScheduleHomeHandlers() {
   const routerInstance = useRouter()
   const progress = useSelector(appActor, s => s.context.progress)
+  const [reviewReturn] = useState(() => peekReviewReturn(routerInstance.history.location.pathname))
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (reviewReturn) scrollAppTo(reviewReturn.scrollY)
+      setReviewReturn(null)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [reviewReturn])
 
   return {
     progress,
+    initialWeek: reviewReturn?.week,
     scrollToSectionId: routerInstance.state.location.hash || undefined,
-    onDeckClick: (deckId: string) => {
+    onDeckClick: (deckId: string, viewWeek: number) => {
       const fromPath = routerInstance.state.location.pathname
       const scrollY = getAppScrollTop()
       if (fromPath === "/all") rememberAllMenuReturn(scrollY)
@@ -433,10 +461,10 @@ function useScheduleHomeHandlers() {
       routerInstance.navigate({
         to: "/$deckId/training",
         params: { deckId },
-        state: warmupEntryState(routerInstance),
+        state: warmupEntryState(routerInstance, viewWeek, scrollY),
       })
     },
-    onReviewClick: (deckId: string) => {
+    onReviewClick: (deckId: string, viewWeek: number) => {
       const fromPath = routerInstance.state.location.pathname
       const scrollY = getAppScrollTop()
       if (fromPath === "/all") rememberAllMenuReturn(scrollY)
@@ -445,7 +473,7 @@ function useScheduleHomeHandlers() {
       routerInstance.navigate({
         to: "/$deckId/review",
         params: { deckId },
-        state: warmupEntryState(routerInstance),
+        state: warmupEntryState(routerInstance, viewWeek, scrollY),
       })
     },
     onStats: () => routerInstance.navigate({ to: "/progress" }),
@@ -494,7 +522,7 @@ function SeriesHomeRoute() {
 function AllDecksHomeRoute() {
   const handlers = useScheduleHomeHandlers()
   useEffect(() => {
-    const savedY = consumeAllScrollY()
+    const savedY = consumeAllScrollY() ?? peekReviewReturn("/all")?.scrollY
     requestAnimationFrame(() => scrollAppTo(savedY ?? 0))
   }, [handlers.scrollToSectionId])
 
@@ -555,6 +583,8 @@ function TrainingRoute() {
   const snap = useSelector(appActor, s => s)
   const handlers = deckSessionHandlers(routerInstance, deck, deckId)
 
+  useEffect(() => setReviewReturn(null), [])
+
   useEffect(() => {
     const sub = appActor.subscribe(snapshot => {
       if (snapshot.value === "completed" && snapshot.context.currentDeckId === deckId) {
@@ -582,13 +612,16 @@ function ReviewRoute() {
   const { deckId } = reviewRoute.useParams()
   const deck = DECKS.find(d => d.id === deckId)!
 
+  useEffect(() => setReviewReturn(reviewOpenedFrom(routerInstance)), [routerInstance])
+
   return (
     <CinemaReviewView
       deck={deck}
       onBack={() => {
-        const target = sessionHomePathForDeckId(deckId)
+        // A second tap lands after the first has already left Review.
+        if (!reviewPathMatches(routerInstance.history.location.pathname, deckId)) return
         appActor.send({ type: "REQUEST_EXIT" })
-        closeWarmup(routerInstance, target)
+        closeWarmup(routerInstance, homePathForDeckId(deckId), reviewOpenedFrom(routerInstance) !== null)
       }}
       onSwitchToTrain={() => {
         appActor.send({ type: "START_DECK", deckId })
