@@ -142,7 +142,7 @@ sequenceDiagram
 
 | Surface | Components |
 |---------|------------|
-| Home / schedule | `ScheduleHomeScreen`, `DeckRow`, heat bars. Every week pill is a button. A rest pill returns to today's week home. Today markers show only while the viewed week is the current one. |
+| Home / schedule | `ScheduleHomeScreen`, `DeckRow`, heat bars. Every week pill is a button. A rest pill returns to today's week home. Today markers show only while the viewed week is the current one. Another week gets a "Week N schedule" heading and a "Viewing week N" box instead. |
 | Legal pages | `LegalPage` at `/privacy` and `/terms`, linked from the shared footer. |
 | Review cinema | `CinemaReviewView` → `CinemaOverlay` (+ optional `ReviewTapDemo`) |
 | Train cinema | `TrainingSessionView` → `Dusk2TrainingView` → `BleedDusk2Overlay` |

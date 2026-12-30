@@ -29,8 +29,8 @@ export interface WeekdaySlot {
 
 export interface ScheduleState {
   weekNumber: number
-  /** False when another week is being viewed. Nothing in that week is today. */
-  isCurrentWeek: boolean
+  /** Differs from weekNumber when another week is being viewed. Nothing in that week is today. */
+  currentWeekNumber: number
   isTrainingDay: boolean
   featuredGroup: SeriesId | null
   /** Deck for today’s featured series when it is a training day. */
@@ -84,7 +84,8 @@ export const ROTATION_WEEKS = [1, 2, 3, 4, 5, 6, 7, 8] as const
 
 export function getScheduleState(date = new Date(), weekNumber = getWeekNumber(date)): ScheduleState {
   const weekGroups = SCHEDULE[weekNumber]
-  const isCurrentWeek = weekNumber === getWeekNumber(date)
+  const currentWeekNumber = getWeekNumber(date)
+  const isCurrentWeek = weekNumber === currentWeekNumber
   const dayIndex = date.getDay()
   const isTrainingDay = dayIndex >= 1 && dayIndex <= 4
   const featuredGroup = isCurrentWeek && isTrainingDay ? weekGroups[dayIndex - 1] : null
@@ -101,5 +102,5 @@ export function getScheduleState(date = new Date(), weekNumber = getWeekNumber(d
     }
   })
 
-  return { weekNumber, isCurrentWeek, isTrainingDay, featuredGroup, featuredDeckId, weekDays }
+  return { weekNumber, currentWeekNumber, isTrainingDay, featuredGroup, featuredDeckId, weekDays }
 }

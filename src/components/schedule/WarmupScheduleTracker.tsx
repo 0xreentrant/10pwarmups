@@ -1,6 +1,7 @@
 import { getSeriesName, type ScheduleState, type SeriesId } from "../../data/warmupSchedule"
 
 const PILL_BASE = "px-2 py-1 text-[10px] tracking-wide uppercase border"
+const BOX_BASE = "mb-4 px-2 py-2 border text-[11px] tracking-wide uppercase"
 
 function TodayBanner({
   isTrainingDay,
@@ -15,7 +16,7 @@ function TodayBanner({
 }) {
   if (isTrainingDay && featuredGroup) {
     return (
-      <div className="mb-4 px-2 py-2 border border-accent text-[11px] tracking-wide uppercase">
+      <div className={`${BOX_BASE} border-accent`}>
         Today · <span className="text-accent font-disp font-bold">{featuredDeckId ?? featuredGroup}</span> · {getSeriesName(featuredGroup)}
       </div>
     )
@@ -79,17 +80,25 @@ export default function WarmupScheduleTracker({
   onRestSelect,
   demo = false,
 }: WarmupScheduleTrackerProps) {
+  const isCurrentWeek = state.weekNumber === state.currentWeekNumber
+
   return (
     <div data-beta-demo={demo ? "tracker" : undefined}>
-      <p className="text-[0.65rem] tracking-[0.18em] uppercase text-muted mb-2">This week&apos;s schedule</p>
+      <p className="text-[0.65rem] tracking-[0.18em] uppercase text-muted mb-2">
+        {isCurrentWeek ? "This week's schedule" : `Week ${state.weekNumber} schedule`}
+      </p>
       <WeekPills weekDays={state.weekDays} onGroupSelect={onGroupSelect} onRestSelect={onRestSelect} />
-      {state.isCurrentWeek && (
+      {isCurrentWeek ? (
         <TodayBanner
           isTrainingDay={state.isTrainingDay}
           featuredGroup={state.featuredGroup}
           featuredDeckId={state.featuredDeckId}
           weekSummary={weekSummary}
         />
+      ) : (
+        <div className={`${BOX_BASE} border-border text-muted`}>
+          {`Viewing week ${state.weekNumber} · Current week is ${state.currentWeekNumber}`}
+        </div>
       )}
     </div>
   )

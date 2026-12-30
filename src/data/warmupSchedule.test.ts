@@ -43,7 +43,7 @@ describe("warmupSchedule", () => {
     expect(getWeekNumber(wed)).toBe(6)
     const week1 = getScheduleState(wed, 1)
     expect(week1.weekNumber).toBe(1)
-    expect(week1.isCurrentWeek).toBe(false)
+    expect(week1.currentWeekNumber).toBe(6)
     expect(week1.featuredGroup).toBe(null)
     expect(week1.featuredDeckId).toBe(null)
     expect(week1.weekDays.some(d => d.isToday)).toBe(false)

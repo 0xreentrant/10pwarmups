@@ -11,7 +11,7 @@
 - [ ] Open A1 review and a train round. A still of the frame shows with a spinner, then the video replaces it and the spinner is gone.
 - [ ] Open `/G3/review` and `/beta-test/G3/review` from a pasted link, then reload. Review stays open. The video plays, or shows Paused and a play button with no spinner until tapped. Pausing in Review, or the timer in Train, shows the same. A question's freeze does not. A pasted `/G3/training` link still goes to progress.
 - [ ] Week pills are all buttons. On a rest day, open another day, then tap a rest pill. The schedule returns to no warmup for today.
-- [ ] On home, choose another week. The Today box and the red day pill are gone, and only the open series is marked in the jump row. Choose the current week and they come back. Check a training day and a rest day.
+- [ ] On home, choose another week. The heading says "Week N schedule", a muted "Viewing week N · Current week is M" box replaces the Today box, no day pill is red, and only the open series is marked in the jump row. Choose the current week and they come back. Check a training day and a rest day.
 - [ ] Open All. Attack Series, Ramey Flow, Marvin Flow, and Preschool Flow are under Special Flows. Series A is only A1-A4.
 - [ ] Open /admin Sections. Special Flows is a real row with those four warmups counted.
 - [ ] Hard-refresh /all offline after one online load. Special Flows still lists Attack Series from the saved catalog.
