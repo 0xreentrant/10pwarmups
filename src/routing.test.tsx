@@ -14,6 +14,7 @@ import {
   HOME_SERIES_A,
 } from "./test/trainingHelpers"
 import { waitForCinematicOptions } from "./test/cinematicTrainingHelpers"
+import { getWeekNumber } from "./data/warmupSchedule"
 import { defaultWeekSeriesLetter } from "./utils/seriesRoute"
 
 const A1_MOVES = DECKS.find(d => d.id === "A1")!.moves.map(m => m.text)
@@ -904,20 +905,165 @@ describe("closing a warmup", () => {
     })
   }, 60000)
 
-  it("a warmup found by search in another series closes to its own series", async () => {
-    const app = await openMenu("/series/H")
-    fireEvent.change(screen.getByRole("combobox", { name: /search by move/i }), { target: { value: "Kneeling Granby" } })
-    fireEvent.click((await screen.findAllByRole("option", { name: /kneeling granby/i }))[0])
-    await waitForMode("Review")
-    const series = `/series/${app.router.state.location.pathname[1]}`
-    expect(series).not.toBe("/series/H")
-    fireEvent.click(screen.getByRole("button", { name: "Exit review" }))
+  describe("Review returns to the view it was opened from", () => {
+    const otherWeek = getWeekNumber(new Date()) === 3 ? 4 : 3
+    let scrolledTo: number | undefined
 
-    await waitFor(() => expect(app.router.state.location.pathname).toBe(series))
-    await act(async () => {
-      app.history.back()
+    beforeEach(() => {
+      scrolledTo = undefined
+      vi.spyOn(window, "scrollTo").mockImplementation(((options: ScrollToOptions) => {
+        scrolledTo = options.top
+      }) as typeof window.scrollTo)
+      vi.spyOn(window, "scrollY", "get").mockReturnValue(240)
     })
-    await waitFor(() => expect(app.router.state.location.pathname).toBe("/series/H"))
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    async function viewOtherWeek() {
+      fireEvent.click(screen.getByRole("button", { name: /choose week/ }))
+      fireEvent.click(screen.getByRole("option", { name: new RegExp(`^Week ${otherWeek}`) }))
+      // Let the menu's own scroll to the top land first.
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 50))
+      })
+    }
+
+    async function searchFor(move: string, deckId: string) {
+      fireEvent.change(screen.getByRole("combobox", { name: /search by move/i }), { target: { value: move } })
+      const options = await screen.findAllByRole("option")
+      fireEvent.click(options.find(option => option.textContent?.includes(deckId))!)
+      await waitForMode("Review")
+    }
+
+    async function leave(how: string, history: Awaited<ReturnType<typeof renderWithRouter>>["history"]) {
+      await act(async () => {
+        if (how === "Back") history.back()
+        else if (how === "Escape") fireEvent.keyDown(window, { key: "Escape" })
+        else fireEvent.click(screen.getByRole("button", { name: "Exit review" }))
+      })
+    }
+
+    async function expectView(path: string, router: Awaited<ReturnType<typeof renderWithRouter>>["router"], week: number, top: number) {
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(path)
+        expect(document.querySelector(".ct-overlay, .bl-overlay")).not.toBeInTheDocument()
+        expect(scrolledTo).toBe(top)
+      })
+      // A later scroll to the top would undo the restore.
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 50))
+      })
+      expect(scrolledTo).toBe(top)
+      expect(screen.getByRole("button", { name: /choose week/ })).toHaveTextContent(`Week ${week} of 8`)
+      expect(screen.getByRole("combobox", { name: /search by move/i })).toHaveValue("")
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+    }
+
+    it.each([
+      { menu: "/series/E", how: "✕", move: "Kneeling Granby", deckId: "A1" },
+      { menu: "/series/E", how: "Escape", move: "Kneeling Granby", deckId: "A1" },
+      { menu: "/series/E", how: "Back", move: "Kneeling Granby", deckId: "A1" },
+      { menu: "/series/E", how: "✕", move: "Wheelbarrow", deckId: "ramey-flow" },
+      { menu: "/series/E", how: "Back", move: "Wheelbarrow", deckId: "ramey-flow" },
+      { menu: "/all", how: "✕", move: "Kneeling Granby", deckId: "A1" },
+      { menu: "/all", how: "Back", move: "Kneeling Granby", deckId: "A1" },
+    ])("$how on $deckId found by search from $menu", async ({ menu, how, move, deckId }) => {
+      const app = await openMenu(menu)
+      await viewOtherWeek()
+      await searchFor(move, deckId)
+      expect(app.router.state.location.pathname).toBe(`/${deckId}/review`)
+      scrolledTo = undefined
+      await leave(how, app.history)
+
+      await expectView(menu, app.router, otherWeek, 240)
+      if (how !== "Back") {
+        await expectClosedTo(app, menu)
+        return
+      }
+      await act(async () => {
+        app.history.back()
+      })
+      await waitFor(() => expect(app.router.state.location.pathname).toBe("/progress"))
+    })
+
+    it("after Review, Train, Review", async () => {
+      const app = await openMenu("/series/E")
+      await viewOtherWeek()
+      await searchFor("Kneeling Granby", "A1")
+      await switchTo("Train")
+      await switchTo("Review")
+      await leave("✕", app.history)
+      await expectView("/series/E", app.router, otherWeek, 240)
+      await expectClosedTo(app, "/series/E")
+    }, 30000)
+
+    it("after Back, then Forward into Review again", async () => {
+      const app = await openMenu("/series/E")
+      await viewOtherWeek()
+      await searchFor("Kneeling Granby", "A1")
+      await leave("Back", app.history)
+      await expectView("/series/E", app.router, otherWeek, 240)
+      await act(async () => {
+        app.history.forward()
+      })
+      await waitForMode("Review")
+      scrolledTo = undefined
+      await leave("✕", app.history)
+      await expectView("/series/E", app.router, otherWeek, 240)
+      await expectClosedTo(app, "/series/E")
+    })
+
+    it("a second tap on ✕ stays there", async () => {
+      const app = await openMenu("/series/E")
+      await viewOtherWeek()
+      await searchFor("Kneeling Granby", "A1")
+      const close = screen.getByRole("button", { name: "Exit review" })
+      act(() => {
+        close.click()
+        close.click()
+      })
+      await expectView("/series/E", app.router, otherWeek, 240)
+      await expectClosedTo(app, "/series/E")
+    })
+
+    it("but closing Train still goes to the deck's own series, at the top", async () => {
+      const app = await openMenu("/series/E")
+      await viewOtherWeek()
+      await searchFor("Kneeling Granby", "A1")
+      await switchTo("Train")
+      scrolledTo = undefined
+      fireEvent.click(screen.getByRole("button", { name: "Exit training" }))
+      await expectView("/series/A", app.router, getWeekNumber(new Date()), 0)
+      await act(async () => {
+        app.history.back()
+      })
+      await waitFor(() => expect(app.router.state.location.pathname).toBe("/series/E"))
+    }, 30000)
+
+    it.each(["/series/E", "/all"])("but after a reload of Review from %s, ✕ goes to the deck's own series", async menu => {
+      const app = await openMenu(menu)
+      // A browser keeps history state over a reload. Only the page load differs.
+      await act(async () => {
+        await app.router.navigate({
+          to: "/$deckId/review",
+          params: { deckId: "A1" },
+          state: { menu, menuView: { week: otherWeek, scrollY: 240, pageLoad: performance.timeOrigin - 1 } },
+        })
+      })
+      await waitForMode("Review")
+      scrolledTo = undefined
+      await leave("✕", app.history)
+      await expectView("/series/A", app.router, getWeekNumber(new Date()), 0)
+      await act(async () => {
+        app.history.back()
+      })
+      await waitFor(() => {
+        expect(app.router.state.location.pathname).toBe(menu)
+        expect(document.querySelector(".ct-overlay")).not.toBeInTheDocument()
+      })
+    })
   })
 
   it.each([
